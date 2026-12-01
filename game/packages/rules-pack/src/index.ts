@@ -1,5 +1,6 @@
 export * from './types.js';
 export * from './packs/base-v1/policy.js';
+export * from './packs/base-v1/interactions.js';
 export {
   RAW_CARDS_MANIFEST,
   RAW_GENERALS_MANIFEST,
@@ -11,3 +12,18 @@ export {
   createCardInstance,
 } from './assets/asset-loader.js';
 export type { IdentityAssetEntry } from './assets/asset-loader.js';
+export {
+  BASIC_SHA_CARDS,
+  BASIC_SHA_SPECS,
+  pickPlayedCard,
+  resolveEffectiveColor,
+  isShaView,
+} from './packs/base-v1/cards/basic-sha.js';
+export type { BasicShaSpec } from './packs/base-v1/cards/basic-sha.js';
+export { BASIC_JIU_TAO_CARDS } from './packs/base-v1/cards/basic-jiu-tao.js';
+export { MONO_TRICK_CARDS, CHAIN_CONDUCTION_HOOK } from './packs/base-v1/cards/mono-tricks.js';
+export {
+  WILD_CARDS,
+  WUXIE_RESPONSE_HOOK,
+  LIGHTNING_JUDGE_HOOK,
+} from './packs/base-v1/cards/wild-cards.js';

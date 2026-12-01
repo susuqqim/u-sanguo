@@ -21,6 +21,8 @@ import type {
   WinnerInfo,
 } from '@u3k/protocol';
 
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
 export type TurnPhase = 'TURN_START' | 'LIGHTNING_JUDGE' | 'PRE_PLAY' | 'ACTION' | 'END_PHASE';
 
 export type ResolutionPhase = 'BEFORE' | 'RESPONSE' | 'APPLY' | 'AFTER' | 'CLEANUP';
@@ -322,8 +324,13 @@ export interface EngineHelpers {
   queryInteraction: (source: EffectMatcher, target: EffectMatcher, relation?: InteractionRelation) => InteractionRule | null;
   isRuleEnabled: (ruleId: string) => boolean;
   getRulePriority: (ruleId: string, fallback: number) => number;
-  pushEvent: (event: Omit<GameEvent, 'id'>) => string;
-  suspendForPrompt: (prompt: Omit<PendingPrompt, 'id'>, handlerKey: string, meta?: Record<string, unknown>, frameId?: string) => void;
+  pushEvent: (event: DistributiveOmit<GameEvent, 'id'>) => string;
+  suspendForPrompt: (
+    prompt: DistributiveOmit<PendingPrompt, 'id'>,
+    handlerKey: string,
+    meta?: Record<string, unknown>,
+    frameId?: string,
+  ) => void;
   addLog: (entry: Omit<GameLogEntry, 'seq' | 'timestamp'>) => void;
   drawRawCards: (count: number) => CardInstance[];
   discardCard: (card: CardInstance) => void;
