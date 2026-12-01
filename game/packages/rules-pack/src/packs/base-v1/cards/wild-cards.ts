@@ -515,7 +515,13 @@ export const WUXIE_RESPONSE_HOOK: EventHook = {
 const WUXIE_CONTINUATION: ContinuationHandler = {
   key: WUXIE_RESPONSE_HANDLER_KEY,
   handle(state, action, continuation, frame, helpers) {
-    if (action.type !== 'RESPOND_CARDS' || action.cardUids.length === 0) return;
+    const uid =
+      action.type === 'PLAY_CARD'
+        ? action.cardUid
+        : action.type === 'RESPOND_CARDS'
+          ? action.cardUids[0]
+          : undefined;
+    if (!uid) return;
 
     const meta = continuation.meta ?? {};
     const wuxieCount = typeof meta.wuxieCount === 'number' ? meta.wuxieCount : 0;
@@ -523,10 +529,9 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
     const responderId =
       typeof meta.responderId === 'string' ? meta.responderId : action.playerId;
 
-    const uid = action.cardUids[0];
-    if (!uid) return;
     const responder = helpers.getPlayer(responderId);
-    const card = responder.hand.find((held) => held.uid === uid);
+    const cardIdx = responder.hand.findIndex((held) => held.uid === uid);
+    const card = cardIdx >= 0 ? responder.hand[cardIdx] : undefined;
     if (!card || !isWuxieView(helpers, responderId, card)) return;
 
     const targetFrame =
@@ -537,6 +542,7 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
     if (!targetFrame || targetFrame.event.type !== 'RESOLVE_TRICK') return;
     const event = targetFrame.event as ResolveTrickEvent;
 
+    responder.hand.splice(cardIdx, 1);
     helpers.discardCard(card);
 
     const nextCount = wuxieCount + 1;
@@ -747,17 +753,23 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
     const sourcePlayerId =
       typeof meta.sourcePlayerId === 'string' ? meta.sourcePlayerId : targetId;
 
-    if (action.type === 'RESPOND_CARDS' && action.cardUids.length > 0) {
-      const uid = action.cardUids[0];
-      if (!uid) return;
+    const chosenUid =
+      action.type === 'PLAY_CARD'
+        ? action.cardUid
+        : action.type === 'RESPOND_CARDS'
+          ? action.cardUids[0]
+          : undefined;
+    if (chosenUid) {
       const player = helpers.getPlayer(targetId);
-      const card = player.hand.find((held) => held.uid === uid);
+      const cardIdx = player.hand.findIndex((held) => held.uid === chosenUid);
+      const card = cardIdx >= 0 ? player.hand[cardIdx] : undefined;
       if (!card) return;
 
       const view = helpers.queryCardView(targetId, card);
       if (!isShaView(view)) return;
       if (requiredColor && view.color !== requiredColor && view.color !== 'wild') return;
 
+      player.hand.splice(cardIdx, 1);
       helpers.discardCard(card);
       return;
     }
