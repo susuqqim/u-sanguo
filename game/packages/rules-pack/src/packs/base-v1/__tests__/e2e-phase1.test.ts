@@ -118,17 +118,17 @@ describe('Phase 1 E2E: Real Engine Pipeline + BASE_U3K_RULE_PACK', () => {
     expect(viewP2.waitingForPlayerId).toBe('p1');
   });
 
-  it('plays real challenge chain: jiu_sha (+2) -> weijisifu (+4) -> shan (dodge) -> victim draws 6', () => {
+  it('plays real challenge chain: jiu_sha (+2) -> shan (dodge) -> weijisifu (+4) -> shan rejected after weijisifu -> victim draws 6', () => {
     const { registry, state: s0 } = makeCustomMatch(
       {
-        p1: ['jiu_sha_red', 'fire_sha_red'],
-        p2: ['weijisifu_wild', 'water_sha_blue'],
-        p3: ['shan_wild', 'earth_sha_green'],
+        p1: ['jiu_sha_red', 'shan_wild', 'fire_sha_red'],
+        p2: ['shan_wild', 'water_sha_blue'],
+        p3: ['weijisifu_wild', 'earth_sha_green'],
       },
       'wind_sha_red',
     );
 
-    // p1 plays jiu_sha_red
+    // p1 plays jiu_sha_red -> penalty 2, p2 responds
     const r1 = dispatchAction(s0, registry, {
       type: 'PLAY_CARD',
       playerId: 'p1',
@@ -141,7 +141,7 @@ describe('Phase 1 E2E: Real Engine Pipeline + BASE_U3K_RULE_PACK', () => {
     expect(r1.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
     expect(r1.state.pendingPrompt?.playerId).toBe('p2');
 
-    // p2 responds with weijisifu_wild -> asks CHOOSE_COLOR
+    // p2 dodges with shan -> penalty stays 2, moves to p3
     const r2 = dispatchAction(r1.state, registry, {
       type: 'PLAY_CARD',
       playerId: 'p2',
@@ -149,36 +149,47 @@ describe('Phase 1 E2E: Real Engine Pipeline + BASE_U3K_RULE_PACK', () => {
       promptId: r1.state.pendingPrompt?.id,
     });
     expect(r2.ok).toBe(true);
-    expect(r2.state.pendingPrompt?.kind).toBe('CHOOSE_COLOR');
-    expect(r2.state.pendingPrompt?.playerId).toBe('p2');
+    expect(r2.state.challenge?.penalty).toBe(2);
+    expect(r2.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+    expect(r2.state.pendingPrompt?.playerId).toBe('p3');
+
+    // p3 responds with weijisifu_wild -> asks CHOOSE_COLOR
+    const r3 = dispatchAction(r2.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p3',
+      cardUid: r2.state.players[2]!.hand[0]!.uid,
+      promptId: r2.state.pendingPrompt?.id,
+    });
+    expect(r3.ok).toBe(true);
+    expect(r3.state.pendingPrompt?.kind).toBe('CHOOSE_COLOR');
+    expect(r3.state.pendingPrompt?.playerId).toBe('p3');
 
     // Serialize mid-prompt & resume!
-    const roundTripped = JSON.parse(JSON.stringify(r2.state)) as EngineState;
-    const r3 = dispatchAction(roundTripped, registry, {
+    const roundTripped = JSON.parse(JSON.stringify(r3.state)) as EngineState;
+    const r4 = dispatchAction(roundTripped, registry, {
       type: 'RESPOND_COLOR',
-      playerId: 'p2',
+      playerId: 'p3',
       promptId: roundTripped.pendingPrompt!.id,
       color: 'blue',
     });
-    expect(r3.ok).toBe(true);
-    expect(r3.state.challenge?.penalty).toBe(6);
-    expect(r3.state.challenge?.onlyWeijisifuAllowed).toBe(true);
-    expect(r3.state.baseCard.effectiveColor).toBe('blue');
-    expect(r3.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
-    expect(r3.state.pendingPrompt?.playerId).toBe('p3');
-
-    // p3 dodges with shan -> challenge stays active & moves to p1!
-    const r4 = dispatchAction(r3.state, registry, {
-      type: 'PLAY_CARD',
-      playerId: 'p3',
-      cardUid: r3.state.players[2]!.hand[0]!.uid,
-      promptId: r3.state.pendingPrompt?.id,
-    });
     expect(r4.ok).toBe(true);
-    expect(r4.state.challenge?.active).toBe(true);
     expect(r4.state.challenge?.penalty).toBe(6);
+    expect(r4.state.challenge?.onlyWeijisifuAllowed).toBe(true);
+    expect(r4.state.baseCard.effectiveColor).toBe('blue');
     expect(r4.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
     expect(r4.state.pendingPrompt?.playerId).toBe('p1');
+
+    // After weijisifu, p1 CANNOT respond with shan (only weijisifu is allowed)!
+    if (r4.state.pendingPrompt?.kind === 'RESPOND_CHALLENGE') {
+      expect(r4.state.pendingPrompt.playableCardUids).toEqual([]);
+    }
+    const illegalShan = dispatchAction(r4.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: r4.state.players[0]!.hand[0]!.uid,
+      promptId: r4.state.pendingPrompt?.id,
+    });
+    expect(illegalShan.ok).toBe(false);
 
     // p1 passes -> draws 6 cards and challenge ends!
     const p1Before = r4.state.players[0]!.hand.length;
@@ -190,6 +201,127 @@ describe('Phase 1 E2E: Real Engine Pipeline + BASE_U3K_RULE_PACK', () => {
     expect(r5.ok).toBe(true);
     expect(r5.state.challenge).toBeNull();
     expect(r5.state.players[0]!.hand.length).toBe(p1Before + 6);
+  });
+
+  it('duel follows jiusha challenge rules: allows jiu_sha/shan/weijisifu, wuxie cancels weijisifu keeping duel alive, and after weijisifu only weijisifu is allowed', () => {
+    const { registry, state: s0 } = makeCustomMatch(
+      {
+        p1: ['jue_dou_red', 'wuxiekeji_wild', 'shan_wild', 'fire_sha_red'],
+        p2: ['shan_wild', 'weijisifu_wild', 'weijisifu_wild', 'water_sha_blue'],
+        p3: ['earth_sha_green', 'wind_sha_red'],
+      },
+      'wind_sha_red',
+    );
+
+    // p1 plays jue_dou_red targeting p2 -> enters duel (penalty 2), p2 responds first
+    const r1 = dispatchAction(s0, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: s0.players[0]!.hand[0]!.uid,
+      targetIds: ['p2'],
+      promptId: s0.pendingPrompt?.id,
+    });
+    expect(r1.ok).toBe(true);
+    expect(r1.state.challenge?.kind).toBe('duel');
+    expect(r1.state.challenge?.penalty).toBe(2);
+    expect(r1.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+    expect(r1.state.pendingPrompt?.playerId).toBe('p2');
+    // p2 can play shan AND weijisifu in duel!
+    if (r1.state.pendingPrompt?.kind === 'RESPOND_CHALLENGE') {
+      expect(r1.state.pendingPrompt.playableCardUids).toContain(r1.state.players[1]!.hand[0]!.uid);
+      expect(r1.state.pendingPrompt.playableCardUids).toContain(r1.state.players[1]!.hand[1]!.uid);
+    }
+
+    // p2 responds with shan -> alternates cleanly to p1 (not bounced back to p2!)
+    const r2 = dispatchAction(r1.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p2',
+      cardUid: r1.state.players[1]!.hand[0]!.uid,
+      promptId: r1.state.pendingPrompt?.id,
+    });
+    expect(r2.ok).toBe(true);
+    expect(r2.state.challenge?.duelResponderId).toBe('p1');
+    expect(r2.state.pendingPrompt?.playerId).toBe('p1');
+
+    // p1 responds with shan -> alternates back to p2
+    const r3 = dispatchAction(r2.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: r2.state.players[0]!.hand[1]!.uid, // shan_wild
+      promptId: r2.state.pendingPrompt?.id,
+    });
+    expect(r3.ok).toBe(true);
+    expect(r3.state.challenge?.duelResponderId).toBe('p2');
+    expect(r3.state.pendingPrompt?.playerId).toBe('p2');
+
+    // p2 plays weijisifu -> picks green -> p1 gets RESPOND_WUXIE!
+    const r4 = dispatchAction(r3.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p2',
+      cardUid: r3.state.players[1]!.hand[0]!.uid, // first weijisifu_wild
+      promptId: r3.state.pendingPrompt?.id,
+    });
+    expect(r4.ok).toBe(true);
+    expect(r4.state.pendingPrompt?.kind).toBe('CHOOSE_COLOR');
+
+    const r5 = dispatchAction(r4.state, registry, {
+      type: 'RESPOND_COLOR',
+      playerId: 'p2',
+      promptId: r4.state.pendingPrompt!.id,
+      color: 'green',
+    });
+    expect(r5.ok).toBe(true);
+    expect(r5.state.pendingPrompt?.kind).toBe('RESPOND_WUXIE');
+    expect(r5.state.pendingPrompt?.playerId).toBe('p1');
+
+    // p1 cancels p2's weijisifu with wuxiekeji -> as if p2 never played it, duel continues on p2!
+    const r6 = dispatchAction(r5.state, registry, {
+      type: 'RESPOND_CARDS',
+      playerId: 'p1',
+      promptId: r5.state.pendingPrompt!.id,
+      cardUids: [r5.state.players[0]!.hand[0]!.uid], // wuxiekeji_wild
+    });
+    expect(r6.ok).toBe(true);
+    expect(r6.state.challenge?.active).toBe(true);
+    expect(r6.state.challenge?.kind).toBe('duel');
+    expect(r6.state.challenge?.penalty).toBe(2); // NOT +4!
+    expect(r6.state.challenge?.onlyWeijisifuAllowed).toBe(false); // NOT locked!
+    expect(r6.state.challenge?.duelResponderId).toBe('p2'); // STILL p2!
+    expect(r6.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+    expect(r6.state.pendingPrompt?.playerId).toBe('p2');
+
+    // p2 now plays the second weijisifu (p1 has no more wuxie) -> penalty 6, locked to onlyWeijisifuAllowed, p1 responds
+    const r7 = dispatchAction(r6.state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p2',
+      cardUid: r6.state.players[1]!.hand[0]!.uid, // second weijisifu_wild
+      promptId: r6.state.pendingPrompt?.id,
+    });
+    expect(r7.ok).toBe(true);
+    const r8 = dispatchAction(r7.state, registry, {
+      type: 'RESPOND_COLOR',
+      playerId: 'p2',
+      promptId: r7.state.pendingPrompt!.id,
+      color: 'yellow',
+    });
+    expect(r8.ok).toBe(true);
+    expect(r8.state.challenge?.penalty).toBe(6);
+    expect(r8.state.challenge?.onlyWeijisifuAllowed).toBe(true);
+    expect(r8.state.challenge?.duelResponderId).toBe('p1');
+    expect(r8.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+    expect(r8.state.pendingPrompt?.playerId).toBe('p1');
+
+    // p1 passes -> draws 6 cards, duel ends, next turn starts at p2 (victim's next seat)
+    const p1Before = r8.state.players[0]!.hand.length;
+    const r9 = dispatchAction(r8.state, registry, {
+      type: 'PASS',
+      playerId: 'p1',
+      promptId: r8.state.pendingPrompt!.id,
+    });
+    expect(r9.ok).toBe(true);
+    expect(r9.state.challenge).toBeNull();
+    expect(r9.state.players[0]!.hand.length).toBe(p1Before + 6);
+    expect(r9.state.currentPlayerId).toBe('p2');
   });
 
   it('plays le_bu_si_shu countered by wuxiekeji so next player is NOT skipped', () => {

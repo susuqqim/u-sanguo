@@ -475,7 +475,7 @@ describe('queryCanPlayCard', () => {
     const locked = chain(true);
     expect(queryCanPlayCard(locked, makeRegistry(), 'p1', jiuSha)).toBe(false);
     expect(queryCanPlayCard(locked, makeRegistry(), 'p1', weijisifu)).toBe(true);
-    expect(queryCanPlayCard(locked, makeRegistry(), 'p1', shan)).toBe(true);
+    expect(queryCanPlayCard(locked, makeRegistry(), 'p1', shan)).toBe(false);
 
     const open = chain(false);
     expect(queryCanPlayCard(open, makeRegistry(), 'p1', jiuSha)).toBe(true);

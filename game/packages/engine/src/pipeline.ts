@@ -575,6 +575,9 @@ function applyEvent(
     }
 
     case 'CHALLENGE_STEP': {
+      if (state.challenge?.active && state.challenge.kind !== 'duel') {
+        state.currentPlayerId = event.responderId;
+      }
       openChallengePrompt(state, registry, event.responderId, helpers);
       break;
     }
@@ -921,17 +924,36 @@ function handleRespondChallenge(
 ): Outcome {
   switch (action.type) {
     case 'PLAY_CARD': {
+      const player = findPlayer(state, action.playerId);
+      const card = player?.hand.find((entry) => entry.uid === action.cardUid);
+      if (!player || !card) {
+        return { ok: false, error: `Card not in hand: ${action.cardUid}` };
+      }
+      if (!queryCanPlayCard(state, registry, action.playerId, card)) {
+        return { ok: false, error: `Card cannot be played in challenge: ${card.slug}` };
+      }
+      const view = queryCardView(state, registry, action.playerId, card);
+      const isWeijisifu =
+        action.asSlug === 'weijisifu' ||
+        view.slug === 'weijisifu' ||
+        view.asSlugs.includes('weijisifu');
+
       const outcome = playSingleCard(state, registry, helpers, action, false);
       if (!outcome.ok) return outcome;
       const challenge = state.challenge;
-      if (challenge?.active) {
-        challenge.lastCardSlug = action.asSlug ?? action.cardUid;
+      // 【危机四伏】是可被【无懈可击】抵消的锦囊牌，其对决战状态与轮次交替的推进
+      // 必须延迟到 RESOLVE_TRICK 实际生效时执行，不可在此提前改写。
+      if (challenge?.active && !isWeijisifu) {
+        challenge.lastCardSlug = action.asSlug ?? card.slug;
         if (challenge.kind === 'duel') advanceDuelResponder(challenge, action.playerId);
       }
       return outcome;
     }
 
     case 'PLAY_COMBO': {
+      if (state.challenge?.onlyWeijisifuAllowed) {
+        return { ok: false, error: 'Only weijisifu is allowed in the current challenge' };
+      }
       const outcome = playCombo(state, registry, helpers, action, false);
       if (!outcome.ok) return outcome;
       const challenge = state.challenge;

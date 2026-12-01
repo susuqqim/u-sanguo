@@ -153,8 +153,7 @@ function continueChallengeAfterShan(
 
   if (challenge.kind === 'duel' && challenge.duelParticipants) {
     const [first, second] = challenge.duelParticipants;
-    const responder = challenge.duelResponderId ?? playerId;
-    const other = responder === first ? second : first;
+    const other = playerId === first ? second : first;
     challenge.duelResponderId = other;
     helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: other });
     return;
@@ -188,6 +187,20 @@ const SHAN_CARD: CardPlugin = {
 // Colour-picking wild tricks
 // ---------------------------------------------------------------------------
 
+function resolveWeijisifuTargetId(
+  state: EngineState,
+  helpers: EngineHelpers,
+  sourcePlayerId: PlayerId,
+): PlayerId | undefined {
+  const challenge = state.challenge;
+  if (challenge?.active && challenge.kind === 'duel' && challenge.duelParticipants) {
+    const [first, second] = challenge.duelParticipants;
+    return sourcePlayerId === first ? second : first;
+  }
+  const nextId = helpers.getNextPlayerId(sourcePlayerId);
+  return nextId && nextId !== sourcePlayerId ? nextId : undefined;
+}
+
 /** Pushes a RESOLVE_TRICK for a colour-picked wild trick, or asks for a colour. */
 function playColorPickingTrick(
   state: EngineState,
@@ -197,10 +210,15 @@ function playColorPickingTrick(
   options: { slug: string; handlerKey: string; title: string; description: string },
 ): void {
   if (event.chosenColor) {
+    const targetId =
+      options.slug === 'weijisifu'
+        ? resolveWeijisifuTargetId(state, helpers, event.playerId)
+        : undefined;
     pushResolveTrick(helpers, {
       trickSlug: options.slug,
       trickCard: card,
       sourcePlayerId: event.playerId,
+      targetId,
       chosenColor: event.chosenColor,
     });
     return;
@@ -232,10 +250,13 @@ function makeColorContinuation(slug: string, handlerKey: string): ContinuationHa
       const sourcePlayerId =
         typeof meta.sourcePlayerId === 'string' ? meta.sourcePlayerId : action.playerId;
       if (!card) return;
+      const targetId =
+        slug === 'weijisifu' ? resolveWeijisifuTargetId(state, helpers, sourcePlayerId) : undefined;
       pushResolveTrick(helpers, {
         trickSlug: slug,
         trickCard: card,
         sourcePlayerId,
+        targetId,
         chosenColor: action.color,
       });
     },
@@ -284,8 +305,7 @@ function enterOrExtendWeijisifu(
     challenge.onlyWeijisifuAllowed = true;
     if (challenge.kind === 'duel' && challenge.duelParticipants) {
       const [first, second] = challenge.duelParticipants;
-      const responder = challenge.duelResponderId ?? playerId;
-      challenge.duelResponderId = responder === first ? second : first;
+      challenge.duelResponderId = playerId === first ? second : first;
     }
     return;
   }
@@ -299,6 +319,37 @@ function enterOrExtendWeijisifu(
     onlyWeijisifuAllowed: true,
   } satisfies ChallengeState;
 }
+
+const WEIJISIFU_CANCELED_HOOK: EventHook = {
+  id: 'card:weijisifu:canceled_in_challenge',
+  sourceId: 'weijisifu',
+  phase: 'AFTER',
+  eventTypes: ['RESOLVE_TRICK'],
+  priority: 5,
+  when(state: EngineState, frame: ResolutionFrame): boolean {
+    if (!frame.canceled) return false;
+    if (frame.event.type !== 'RESOLVE_TRICK') return false;
+    if (frame.event.trickSlug !== 'weijisifu') return false;
+    return state.challenge?.active === true;
+  },
+  run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
+    if (frame.event.type !== 'RESOLVE_TRICK') return;
+    const challenge = state.challenge;
+    if (!challenge?.active) return;
+
+    const responderId = frame.event.sourcePlayerId;
+    if (challenge.kind === 'duel') {
+      challenge.duelResponderId = responderId;
+    }
+    helpers.addLog({
+      type: 'trick',
+      actorId: responderId,
+      text: '【危机四伏】被【无懈可击】抵消，等同未打出，决战状态继续。',
+      effectSource: 'weijisifu',
+    });
+    helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId });
+  },
+};
 
 const WEIJISIFU_COLOR_CONTINUATION = makeColorContinuation(
   'weijisifu',
@@ -337,6 +388,7 @@ const WEIJISIFU_CARD: CardPlugin = {
     helpers.setBaseCard(event.trickCard, event.chosenColor, true, event.sourcePlayerId);
     enterOrExtendWeijisifu(state, event.sourcePlayerId, 'weijisifu');
   },
+  hooks: [WEIJISIFU_CANCELED_HOOK],
   continuations: [WEIJISIFU_COLOR_CONTINUATION],
 };
 
@@ -460,6 +512,7 @@ function suspendWuxiePrompt(
   event: ResolveTrickEvent,
   responderId: PlayerId,
   wuxieCount: number,
+  askedIds: PlayerId[] = [responderId],
 ): void {
   helpers.suspendForPrompt(
     {
@@ -479,6 +532,7 @@ function suspendWuxiePrompt(
       eventId: event.id,
       wuxieCount,
       responderId,
+      askedIds,
       sourcePlayerId: event.sourcePlayerId,
       targetId: event.targetId,
     },
@@ -508,31 +562,21 @@ export const WUXIE_RESPONSE_HOOK: EventHook = {
     );
     if (!responder) return;
 
-    suspendWuxiePrompt(helpers, event, responder, event.wuxieCount ?? 0);
+    suspendWuxiePrompt(helpers, event, responder, event.wuxieCount ?? 0, [responder]);
   },
 };
 
 const WUXIE_CONTINUATION: ContinuationHandler = {
   key: WUXIE_RESPONSE_HANDLER_KEY,
   handle(state, action, continuation, frame, helpers) {
-    const uid =
-      action.type === 'PLAY_CARD'
-        ? action.cardUid
-        : action.type === 'RESPOND_CARDS'
-          ? action.cardUids[0]
-          : undefined;
-    if (!uid) return;
-
     const meta = continuation.meta ?? {};
     const wuxieCount = typeof meta.wuxieCount === 'number' ? meta.wuxieCount : 0;
     const eventId = typeof meta.eventId === 'string' ? meta.eventId : undefined;
     const responderId =
       typeof meta.responderId === 'string' ? meta.responderId : action.playerId;
-
-    const responder = helpers.getPlayer(responderId);
-    const cardIdx = responder.hand.findIndex((held) => held.uid === uid);
-    const card = cardIdx >= 0 ? responder.hand[cardIdx] : undefined;
-    if (!card || !isWuxieView(helpers, responderId, card)) return;
+    const askedIds = Array.isArray(meta.askedIds)
+      ? meta.askedIds.filter((id): id is PlayerId => typeof id === 'string')
+      : [responderId];
 
     const targetFrame =
       frame ??
@@ -541,6 +585,33 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
         : state.stack[state.stack.length - 1]);
     if (!targetFrame || targetFrame.event.type !== 'RESOLVE_TRICK') return;
     const event = targetFrame.event as ResolveTrickEvent;
+
+    const uid =
+      action.type === 'PLAY_CARD'
+        ? action.cardUid
+        : action.type === 'RESPOND_CARDS'
+          ? action.cardUids[0]
+          : undefined;
+
+    if (!uid) {
+      // 当前玩家放弃无懈，继续按顺序询问本轮其余持有【无懈可击】的候选玩家
+      const pool =
+        wuxieCount === 0
+          ? initialWuxieCandidates(state, event, helpers)
+          : counterWuxieCandidates(state, event, responderId, helpers);
+      const nextResponder = pool.find(
+        (playerId) => !askedIds.includes(playerId) && findWuxieUids(helpers, playerId).length > 0,
+      );
+      if (nextResponder) {
+        suspendWuxiePrompt(helpers, event, nextResponder, wuxieCount, [...askedIds, nextResponder]);
+      }
+      return;
+    }
+
+    const responder = helpers.getPlayer(responderId);
+    const cardIdx = responder.hand.findIndex((held) => held.uid === uid);
+    const card = cardIdx >= 0 ? responder.hand[cardIdx] : undefined;
+    if (!card || !isWuxieView(helpers, responderId, card)) return;
 
     responder.hand.splice(cardIdx, 1);
     helpers.discardCard(card);
@@ -557,7 +628,7 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
     );
     if (!counter) return;
 
-    suspendWuxiePrompt(helpers, event, counter, nextCount);
+    suspendWuxiePrompt(helpers, event, counter, nextCount, [counter]);
   },
 };
 

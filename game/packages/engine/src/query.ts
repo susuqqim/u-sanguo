@@ -208,15 +208,16 @@ export function queryCanPlayCard(
     allowed = false;
   } else if (state.challenge?.active) {
     const challenge = state.challenge;
-    if (challenge.kind === 'duel') {
-      if (state.policy.duelAllowedResponses === 'jiusha_only') {
-        allowed = viewHasSlug(view, 'jiu_sha');
-      } else {
-        allowed = viewHasSlug(view, 'jiu_sha') || viewHasSlug(view, 'shan');
-      }
-    } else if (challenge.onlyWeijisifuAllowed) {
-      allowed = viewHasSlug(view, 'weijisifu') || viewHasSlug(view, 'shan');
+    if (challenge.onlyWeijisifuAllowed) {
+      // 危机四伏之后只能出危机四伏
+      allowed = viewHasSlug(view, 'weijisifu');
+    } else if (
+      challenge.kind === 'duel' &&
+      state.policy.duelAllowedResponses === 'jiusha_only'
+    ) {
+      allowed = viewHasSlug(view, 'jiu_sha');
     } else {
+      // 决斗与酒杀决战状态一致：只能出 酒杀 / 闪 / 危机四伏（含角色技能视同转化）
       allowed =
         viewHasSlug(view, 'jiu_sha') ||
         viewHasSlug(view, 'weijisifu') ||
@@ -289,10 +290,12 @@ export function queryPlayableCombos(
     jiuShaAllowed = jiuCards.some((entry) =>
       queryCanPlayCard(state, registry, playerId, entry.card),
     );
+  } else if (state.challenge.onlyWeijisifuAllowed) {
+    jiuShaAllowed = false;
   } else if (state.challenge.kind === 'duel') {
     jiuShaAllowed = state.policy.duelAllowedResponses !== 'jiusha_only';
   } else {
-    jiuShaAllowed = !state.challenge.onlyWeijisifuAllowed;
+    jiuShaAllowed = true;
   }
 
   const combos: PlayableCombo[] = [];
@@ -317,6 +320,7 @@ export function queryPlayableCombos(
   const baseColor = effectiveBaseColor(state);
   if (
     state.challenge?.active &&
+    !state.challenge.onlyWeijisifuAllowed &&
     state.challenge.lastCardSlug === 'jiu_sha' &&
     baseColor &&
     playerHasActiveSkill(state, playerId, 'gaoshun.xianzhen')

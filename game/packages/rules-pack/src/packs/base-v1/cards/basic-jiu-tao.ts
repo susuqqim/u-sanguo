@@ -53,8 +53,7 @@ function enterOrExtendJiusha(
     const participants = challenge.duelParticipants;
     if (participants) {
       const [first, second] = participants;
-      const responder = challenge.duelResponderId ?? playerId;
-      challenge.duelResponderId = responder === first ? second : first;
+      challenge.duelResponderId = playerId === first ? second : first;
     }
     return;
   }

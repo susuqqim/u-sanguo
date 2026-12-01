@@ -339,6 +339,8 @@ const HUJIA_SKILL: SkillPlugin = (() => {
 
         const challenge = state.challenge;
         if (challenge?.active === true) {
+          // 危机四伏后只能出危机四伏，不能发动护驾代打【闪】。
+          if (challenge.onlyWeijisifuAllowed) return false;
           // 必须处于“允许闪避”的响应窗口。
           if (challenge.kind === 'duel' && state.policy.duelAllowedResponses === 'jiusha_only') {
             return false;
