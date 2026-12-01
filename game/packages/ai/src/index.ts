@@ -1,1 +1,2 @@
-export const AI_VERSION = '0.1.0';
+export * from './heuristics.js';
+export * from './bot-agent.js';
