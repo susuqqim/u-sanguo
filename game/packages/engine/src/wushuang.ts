@@ -50,7 +50,15 @@ function isBotuDeclarePattern(
   if (player.hand.length === 0) return false;
 
   const views = player.hand.map((card) => queryCardView(state, registry, playerId, card));
-  if (!views.every((view) => viewHasSlug(view.slug, view.asSlugs, 'sha'))) return false;
+  if (
+    !views.every(
+      (view) =>
+        !viewHasSlug(view.slug, view.asSlugs, 'jiu_sha') &&
+        (viewHasSlug(view.slug, view.asSlugs, 'sha') || view.tags.includes('sha')),
+    )
+  ) {
+    return false;
+  }
 
   const colors = new Set(views.map((view) => view.color));
   const elements = new Set(views.map((view) => view.element ?? 'none'));
@@ -72,7 +80,14 @@ export function syncPlayerWushuangFlags(
   const handSize = player.hand.length;
 
   if (handSize === 0 || handSize > threshold) {
-    player.wushuangDeclared = false;
+    const keepBotuDeclared =
+      handSize > 0 &&
+      player.wushuangDeclared &&
+      playerHasActiveSkill(state, playerId, BOTU_SKILL_ID) &&
+      isBotuDeclarePattern(state, registry, playerId, player);
+    if (!keepBotuDeclared) {
+      player.wushuangDeclared = false;
+    }
     player.wushuangVulnerable = false;
     player.wushuangMissedLastCycle = false;
     return { enteredVulnerable: false };

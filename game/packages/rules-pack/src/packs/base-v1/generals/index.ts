@@ -15,6 +15,14 @@ import { ZHAOYUN_GENERAL } from './zhaoyun.js';
 import { ZHENJI_GENERAL } from './zhenji.js';
 import { XUCHU_GENERAL } from './xuchu.js';
 import { DAQIAO_GENERAL } from './daqiao.js';
+import { LVBU_GENERAL } from './lvbu.js';
+import { GAOSHUN_GENERAL } from './gaoshun.js';
+import { CAOCAO_GENERAL } from './caocao.js';
+import { LIUBEI_GENERAL } from './liubei.js';
+import { HUANGYUEYING_GENERAL } from './huangyueying.js';
+import { MENGHUO_GENERAL } from './menghuo.js';
+import { HUATUO_GENERAL } from './huatuo.js';
+import { YUANSHAO_GENERAL } from './yuanshao.js';
 
 export {
   ZHANGLIAO_GENERAL,
@@ -33,6 +41,14 @@ export {
   ZHENJI_GENERAL,
   XUCHU_GENERAL,
   DAQIAO_GENERAL,
+  LVBU_GENERAL,
+  GAOSHUN_GENERAL,
+  CAOCAO_GENERAL,
+  LIUBEI_GENERAL,
+  HUANGYUEYING_GENERAL,
+  MENGHUO_GENERAL,
+  HUATUO_GENERAL,
+  YUANSHAO_GENERAL,
 };
 
 export const ALL_BASE_GENERALS: GeneralPlugin[] = [
@@ -52,4 +68,12 @@ export const ALL_BASE_GENERALS: GeneralPlugin[] = [
   ZHENJI_GENERAL,
   XUCHU_GENERAL,
   DAQIAO_GENERAL,
+  LVBU_GENERAL,
+  GAOSHUN_GENERAL,
+  CAOCAO_GENERAL,
+  LIUBEI_GENERAL,
+  HUANGYUEYING_GENERAL,
+  MENGHUO_GENERAL,
+  HUATUO_GENERAL,
+  YUANSHAO_GENERAL,
 ];

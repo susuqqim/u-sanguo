@@ -274,7 +274,11 @@ export function queryPlayableCombos(
   }));
 
   const jiuCards = views.filter((entry) => viewHasSlug(entry.view, 'jiu'));
-  const shaCards = views.filter((entry) => viewHasSlug(entry.view, 'sha'));
+  const shaCards = views.filter(
+    (entry) =>
+      !viewHasSlug(entry.view, 'jiu_sha') &&
+      (viewHasSlug(entry.view, 'sha') || entry.view.tags.includes('sha')),
+  );
 
   const wushengAnyColor =
     Boolean(player.turnFlags['wushengAnyColor']) ||
