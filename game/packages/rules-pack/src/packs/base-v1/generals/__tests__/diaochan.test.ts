@@ -223,23 +223,26 @@ describe('貂蝉【离间】', () => {
 
 describe('貂蝉【闭月】', () => {
   it('结束阶段可选择获得牌堆顶的牌', () => {
-    const match = setupMatch({});
+    const match = setupMatch({
+      p1: ['fire_sha_red', 'wind_sha_blue'],
+    });
     const topUid = match.state.deck[0]!.uid;
     const deckSize = match.state.deck.length;
 
-    const passed = dispatchAction(match.state, match.registry, {
-      type: 'PASS',
+    const played = dispatchAction(match.state, match.registry, {
+      type: 'PLAY_CARD',
       playerId: 'p1',
+      cardUid: 'p1_0_fire_sha_red',
       promptId: match.state.pendingPrompt!.id,
     });
-    expect(passed.ok).toBe(true);
-    expect(passed.state.pendingPrompt?.kind).toBe('RESPOND_YES_NO');
-    const prompt = passed.state.pendingPrompt as RespondYesNoPrompt;
+    expect(played.ok).toBe(true);
+    expect(played.state.pendingPrompt?.kind).toBe('RESPOND_YES_NO');
+    const prompt = played.state.pendingPrompt as RespondYesNoPrompt;
     expect(prompt.playerId).toBe('p1');
     expect(prompt.title).toContain('闭月');
     expect(prompt.contextData?.cardUid).toBe(topUid);
 
-    const taken = dispatchAction(passed.state, match.registry, {
+    const taken = dispatchAction(played.state, match.registry, {
       type: 'RESPOND_YES_NO',
       playerId: 'p1',
       promptId: prompt.id,
@@ -256,22 +259,25 @@ describe('貂蝉【闭月】', () => {
   });
 
   it('结束阶段可选择将牌堆顶的牌置入弃牌堆', () => {
-    const match = setupMatch({});
+    const match = setupMatch({
+      p1: ['fire_sha_red', 'wind_sha_blue'],
+    });
     const topUid = match.state.deck[0]!.uid;
     const deckSize = match.state.deck.length;
 
-    const passed = dispatchAction(match.state, match.registry, {
-      type: 'PASS',
+    const played = dispatchAction(match.state, match.registry, {
+      type: 'PLAY_CARD',
       playerId: 'p1',
+      cardUid: 'p1_0_fire_sha_red',
       promptId: match.state.pendingPrompt!.id,
     });
-    expect(passed.ok).toBe(true);
-    expect(passed.state.pendingPrompt?.playerId).toBe('p1');
+    expect(played.ok).toBe(true);
+    expect(played.state.pendingPrompt?.playerId).toBe('p1');
 
-    const discarded = dispatchAction(passed.state, match.registry, {
+    const discarded = dispatchAction(played.state, match.registry, {
       type: 'RESPOND_YES_NO',
       playerId: 'p1',
-      promptId: passed.state.pendingPrompt!.id,
+      promptId: played.state.pendingPrompt!.id,
       choice: false,
     });
     expect(discarded.ok).toBe(true);

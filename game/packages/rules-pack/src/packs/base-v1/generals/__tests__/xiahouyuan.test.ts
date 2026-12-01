@@ -112,16 +112,23 @@ describe('夏侯渊【神速】', () => {
   });
 
   it('2 张牌宣告无双后，下个自己的回合可以连续打出两张牌', () => {
-    const { registry, state } = setupMatch(['le_bu_si_shu_red', 'le_bu_si_shu_red']);
+    // 起手 3 张，先打出第 1 张降至 2 张，再宣告无双
+    const { registry, state } = setupMatch(['fire_sha_red', 'le_bu_si_shu_red', 'le_bu_si_shu_red']);
+    const afterOpeningPlay = expectOk(
+      dispatchAction(state, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'xy',
+        cardUid: playerOf(state, 'xy').hand[0]!.uid,
+      }),
+    );
+    expect(afterOpeningPlay.pendingPrompt?.playerId).toBe('p2');
 
-    expect(canDeclareWushuang(state, registry, 'xy')).toBe(true);
-    const declared = expectOk(declareWushuang(registry, state));
+    expect(canDeclareWushuang(afterOpeningPlay, registry, 'xy')).toBe(true);
+    const declared = expectOk(declareWushuang(registry, afterOpeningPlay));
     expect(playerOf(declared, 'xy').wushuangDeclared).toBe(true);
 
-    // Pass around: xy -> p2 -> xy.
-    const p2Turn = passTurn(registry, declared);
-    expect(p2Turn.pendingPrompt?.playerId).toBe('p2');
-    const xyTurn = passTurn(registry, p2Turn);
+    // p2 draws & ends turn -> back to xy.
+    const xyTurn = passTurn(registry, declared);
     expect(xyTurn.pendingPrompt?.kind).toBe('TURN_ACTION');
     expect(xyTurn.pendingPrompt?.playerId).toBe('xy');
 
@@ -151,13 +158,20 @@ describe('夏侯渊【神速】', () => {
   });
 
   it('1 张牌时宣告无双不会触发神速双出', () => {
-    const { registry, state } = setupMatch(['le_bu_si_shu_red']);
+    // 起手 2 张，先打出第 1 张降至 1 张，再宣告无双
+    const { registry, state } = setupMatch(['fire_sha_red', 'le_bu_si_shu_red']);
+    const afterOpeningPlay = expectOk(
+      dispatchAction(state, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'xy',
+        cardUid: playerOf(state, 'xy').hand[0]!.uid,
+      }),
+    );
 
-    expect(canDeclareWushuang(state, registry, 'xy')).toBe(true);
-    const declared = expectOk(declareWushuang(registry, state));
+    expect(canDeclareWushuang(afterOpeningPlay, registry, 'xy')).toBe(true);
+    const declared = expectOk(declareWushuang(registry, afterOpeningPlay));
 
-    const p2Turn = passTurn(registry, declared);
-    const xyTurn = passTurn(registry, p2Turn);
+    const xyTurn = passTurn(registry, declared);
     expect(xyTurn.pendingPrompt?.kind).toBe('TURN_ACTION');
     expect(xyTurn.pendingPrompt?.playerId).toBe('xy');
 

@@ -104,6 +104,7 @@ interface SelfPanelProps {
   isViewer: boolean;
   onInspectGeneral: (general: GeneralInfo) => void;
   onActivateSkill: (skillId: string) => void;
+  onDraw: () => void;
   onEndTurn: () => void;
 }
 
@@ -114,6 +115,7 @@ function SelfPanel({
   isViewer,
   onInspectGeneral,
   onActivateSkill,
+  onDraw,
   onEndTurn,
 }: SelfPanelProps) {
   const general = player?.general ?? null;
@@ -269,6 +271,17 @@ function SelfPanel({
             </button>
           ))}
         </div>
+      )}
+
+      {isViewer && prompt?.canDraw && !prompt.canPass && (
+        <button
+          type="button"
+          onClick={onDraw}
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-400/70 bg-sky-500/15 px-2 py-1 text-[11px] font-bold tracking-wider text-sky-100 transition hover:bg-sky-500/25 active:scale-[0.98]"
+        >
+          <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+          摸 1 张并结束
+        </button>
       )}
 
       {isViewer && prompt?.canPass && (
@@ -696,6 +709,7 @@ export function TablePage(props: TablePageProps = {}) {
                 isViewer={viewerId !== null}
                 onInspectGeneral={setInspectGeneral}
                 onActivateSkill={handleActivateSkill}
+                onDraw={handleDraw}
                 onEndTurn={handleEndTurn}
               />
 

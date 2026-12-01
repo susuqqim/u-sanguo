@@ -65,9 +65,11 @@ const PHASES: ResolutionPhase[] = ['BEFORE', 'RESPONSE', 'APPLY', 'AFTER', 'CLEA
 const TURN_ACTION_HANDLER_KEY = 'engine:turn_action';
 const RESPOND_CHALLENGE_HANDLER_KEY = 'engine:respond_challenge';
 
-/** Draw causes that do not make the current player eligible to act again. */
+/** Draw causes that do not count as the player's normal turn-end draw. */
 const NON_ACTION_DRAW_CAUSES = new Set([
   'setup',
+  'skill',
+  'trick',
   'challenge_penalty',
   'duel_penalty',
   'nanman',
@@ -346,18 +348,25 @@ function openTurnAction(
     return;
   }
 
+  const hasActed =
+    state.turnState.playedCardCount > 0 ||
+    state.turnState.drewCardCount > 0 ||
+    state.turnState.custom.allowFreePass === true;
+
   const prompt: Omit<TurnActionPrompt, 'id'> = {
     kind: 'TURN_ACTION',
     playerId,
     title: '回合行动',
-    description: '请选择要打出的牌、组合、技能或摸牌。',
-    canPass: true,
+    description: hasActed
+      ? '可继续出牌、发动技能，或点击结束回合。'
+      : '请打出响应上张牌的手牌、发动技能，或摸 1 张牌结束回合。',
+    canPass: hasActed,
     playableCardUids: player.hand
       .filter((card) => queryCanPlayCard(state, registry, playerId, card))
       .map((card) => card.uid),
     playableCombos: queryPlayableCombos(state, registry, playerId),
     activatableSkills: collectActivatableSkills(state, registry, playerId, helpers),
-    canDraw: true,
+    canDraw: !hasActed,
     canDeclareWushuang: canDeclareWushuang(state, registry, playerId),
   };
 
@@ -851,7 +860,14 @@ function handleTurnAction(
     case 'PLAY_COMBO':
       return playCombo(state, registry, helpers, action, true);
 
-    case 'DRAW_CARD':
+    case 'DRAW_CARD': {
+      const hasActed =
+        state.turnState.playedCardCount > 0 ||
+        state.turnState.drewCardCount > 0 ||
+        state.turnState.custom.allowFreePass === true;
+      if (hasActed) {
+        return { ok: false, error: 'Already played or drew in this turn' };
+      }
       helpers.pushEvent({
         type: 'DRAW_CARDS',
         playerId: action.playerId,
@@ -859,14 +875,29 @@ function handleTurnAction(
         cause: 'turn_draw',
       });
       return { ok: true };
+    }
 
     case 'ACTIVATE_SKILL':
       return activateSkill(state, registry, helpers, action);
 
-    case 'PASS':
+    case 'PASS': {
+      const hasActed =
+        state.turnState.playedCardCount > 0 ||
+        state.turnState.drewCardCount > 0 ||
+        state.turnState.custom.allowFreePass === true;
       state.turnState.extraPlaysAllowed = 0;
       state.turnState.custom.afterDrawPassed = true;
+      if (!hasActed) {
+        // 本轮未响应上张牌且未摸牌时，按规则必须摸 1 张牌后再结束回合
+        helpers.pushEvent({
+          type: 'DRAW_CARDS',
+          playerId: action.playerId,
+          count: 1,
+          cause: 'turn_draw',
+        });
+      }
       return { ok: true };
+    }
 
     default:
       return { ok: false, error: `Action ${action.type} is not valid in the turn action window` };

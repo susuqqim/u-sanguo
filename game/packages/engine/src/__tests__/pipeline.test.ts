@@ -442,4 +442,36 @@ describe('determinism and safety', () => {
     expect(MAX_STACK_STEPS).toBe(256);
     expect(() => drainStack(state, registry, 40)).toThrow('Resolution stack overflow');
   });
+
+  it('requires drawing 1 card when ending a turn without responding, unless allowFreePass is set', () => {
+    const registry = buildRegistry();
+    const state = createGame(registry);
+    expect(state.pendingPrompt?.kind).toBe('TURN_ACTION');
+    if (state.pendingPrompt?.kind !== 'TURN_ACTION') throw new Error('expected TURN_ACTION');
+
+    // Fresh turn cannot pass for free; must respond or draw 1 card
+    expect(state.pendingPrompt.canPass).toBe(false);
+    expect(state.pendingPrompt.canDraw).toBe(true);
+
+    const p1HandBefore = state.players[0]!.hand.length;
+    const passed = dispatchAction(state, registry, {
+      type: 'PASS',
+      playerId: 'p1',
+      promptId: state.pendingPrompt.id,
+    });
+    expect(passed.ok).toBe(true);
+    expect(passed.state.players[0]!.hand.length).toBe(p1HandBefore + 1);
+    expect(passed.state.currentPlayerId).toBe('p2');
+
+    // When a special effect sets allowFreePass = true, PASS ends turn without drawing
+    const p2HandBefore = passed.state.players[1]!.hand.length;
+    passed.state.turnState.custom.allowFreePass = true;
+    const freePassed = dispatchAction(passed.state, registry, {
+      type: 'PASS',
+      playerId: 'p2',
+      promptId: passed.state.pendingPrompt!.id,
+    });
+    expect(freePassed.ok).toBe(true);
+    expect(freePassed.state.players[1]!.hand.length).toBe(p2HandBefore);
+  });
 });

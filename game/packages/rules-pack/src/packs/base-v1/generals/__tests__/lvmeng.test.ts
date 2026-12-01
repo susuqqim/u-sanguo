@@ -141,15 +141,22 @@ describe('吕蒙【博图】宣告无双', () => {
 
 describe('吕蒙【博图】下回合判定', () => {
   it('wins on the following turn when 吕蒙 can still play', () => {
-    const { registry, state: s0 } = createLvmengMatch(BOTU_HAND, 'fire_sha_red');
+    // 吕蒙先打出 1 张红火杀，手牌恰好剩下 3 张不同色不同属性的杀，随后宣告【博图】无双。
+    const { registry, state: s0 } = createLvmengMatch([...BOTU_HAND, 'fire_sha_red'], 'fire_sha_red');
+    const played = dispatchAction(s0, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: s0.players[0]!.hand[3]!.uid,
+      promptId: s0.pendingPrompt!.id,
+    });
+    expect(played.ok).toBe(true);
+    expect(played.state.pendingPrompt?.playerId).toBe('p2');
 
-    const declared = declare(registry, s0);
+    const declared = declare(registry, played.state);
     expect(declared.ok).toBe(true);
 
-    // 吕蒙 end turn -> p2 -> p3 -> 吕蒙 again.
+    // p2 -> p3 -> 吕蒙 again.
     let state = passPrompt(registry, declared.state).state;
-    expect(state.pendingPrompt?.playerId).toBe('p2');
-    state = passPrompt(registry, state).state;
     expect(state.pendingPrompt?.playerId).toBe('p3');
     state = passPrompt(registry, state).state;
     expect(state.pendingPrompt?.playerId).toBe('p1');
@@ -159,7 +166,12 @@ describe('吕蒙【博图】下回合判定', () => {
     expect(state.winner).toBeNull();
     expect(state.players[0]!.matchFlags.botuArmed).toBe(true);
 
-    const won = passPrompt(registry, state);
+    const won = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: state.players[0]!.hand[0]!.uid,
+      promptId: state.pendingPrompt!.id,
+    });
     expect(won.ok).toBe(true);
     expect(won.state.phase).toBe('finished');
     expect(won.state.winner?.winnerIds).toEqual(['p1']);
@@ -169,17 +181,27 @@ describe('吕蒙【博图】下回合判定', () => {
   });
 
   it('does not win when the base card makes every 杀 unplayable', () => {
-    const { registry, state: s0 } = createLvmengMatch(BOTU_HAND, 'earth_sha_yellow');
+    const { registry, state: s0 } = createLvmengMatch(
+      [...BOTU_HAND, 'earth_sha_yellow'],
+      'earth_sha_yellow',
+    );
+    const played = dispatchAction(s0, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: s0.players[0]!.hand[3]!.uid,
+      promptId: s0.pendingPrompt!.id,
+    });
+    expect(played.ok).toBe(true);
 
-    const declared = declare(registry, s0);
+    const declared = declare(registry, played.state);
     expect(declared.ok).toBe(true);
     expect(declared.state.players[0]!.wushuangDeclared).toBe(true);
 
     let state = passPrompt(registry, declared.state).state;
     state = passPrompt(registry, state).state;
-    state = passPrompt(registry, state).state;
     expect(state.pendingPrompt?.playerId).toBe('p1');
 
+    // 下回合无法出牌：摸 1 张结束回合，不触发博图获胜
     const ongoing = passPrompt(registry, state);
     expect(ongoing.ok).toBe(true);
     expect(ongoing.state.winner).toBeNull();

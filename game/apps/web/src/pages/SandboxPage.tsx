@@ -926,14 +926,24 @@ export function SandboxPage() {
                       {skill.name}
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    onClick={handleEndTurn}
-                    disabled={!turnPrompt.canPass}
-                    className="rounded-lg border border-slate-600 bg-slate-800/80 px-2 py-1 text-[10px] text-slate-200 hover:border-amber-400/60 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    结束回合
-                  </button>
+                  {turnPrompt.canDraw && !turnPrompt.canPass ? (
+                    <button
+                      type="button"
+                      onClick={handleDraw}
+                      className="rounded-lg border border-sky-400/60 bg-sky-500/15 px-2 py-1 text-[10px] font-semibold text-sky-100 hover:bg-sky-500/25"
+                    >
+                      摸 1 张并结束
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEndTurn}
+                      disabled={!turnPrompt.canPass}
+                      className="rounded-lg border border-slate-600 bg-slate-800/80 px-2 py-1 text-[10px] text-slate-200 hover:border-amber-400/60 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      结束回合
+                    </button>
+                  )}
                 </div>
               </div>
             )}

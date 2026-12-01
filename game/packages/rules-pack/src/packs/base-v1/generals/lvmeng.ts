@@ -127,6 +127,47 @@ const BOTU_ARM_HOOK: EventHook = {
 };
 
 /**
+ * BEFORE(TURN_START): if 吕蒙 declared 【博图】无双 out-of-turn (e.g. right after
+ * playing down to distinct 杀 on the previous turn), arm it before TURN_ACTION
+ * opens so this turn is treated as the following turn.
+ */
+const BOTU_BEFORE_TURN_START_HOOK: EventHook = {
+  id: 'hook:lvmeng.botu:arm_before_turn',
+  sourceId: BOTU_SKILL_ID,
+  phase: 'BEFORE',
+  eventTypes: ['TURN_START'],
+  priority: 20,
+  when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
+    if (frame.event.type !== 'TURN_START') return false;
+    const player = findPlayer(state, frame.event.playerId);
+    if (!player || player.hasLeftGame) return false;
+    if (!helpers.hasActiveSkill(player.id, BOTU_SKILL_ID)) return false;
+    return (
+      player.matchFlags[BOTU_ARMED_FLAG] !== true &&
+      player.matchFlags[BOTU_RESOLVED_FLAG] !== true &&
+      player.wushuangDeclared === true &&
+      player.hand.length > 1 &&
+      isBotuHand(state, helpers, player.id)
+    );
+  },
+  run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
+    if (frame.event.type !== 'TURN_START') return;
+    const player = findPlayer(state, frame.event.playerId);
+    if (!player) return;
+
+    player.matchFlags[BOTU_ARMED_FLAG] = true;
+    player.matchFlags[BOTU_ARMED_TURN_FLAG] = state.turnNumber - 1;
+    player.matchFlags[BOTU_RESOLVED_FLAG] = false;
+    helpers.addLog({
+      type: 'skill',
+      actorId: player.id,
+      text: '吕蒙【博图】已就绪，本回合可出牌即达成特殊胜利。',
+      effectSource: BOTU_SKILL_ID,
+    });
+  },
+};
+
+/**
  * AFTER(TURN_START): on 吕蒙's next turn, if he can still act, he wins.
  *
  * The engine's DECLARE_WUSHUANG path currently emits no PLAYER_WUSHUANG event,
@@ -189,7 +230,7 @@ const BOTU_TURN_START_HOOK: EventHook = {
     if (player.hasLeftGame) return;
     if (player.isFlipped) return;
     if (player.wushuangDeclared !== true) return;
-    if (!canStillAct(state, helpers, player.id)) return;
+    if (state.turnState.playedCardCount === 0 && !canStillAct(state, helpers, player.id)) return;
 
     helpers.addLog({
       type: 'skill',
@@ -251,7 +292,7 @@ const BOTU_SKILL: SkillPlugin = {
   name: '博图',
   type: 'normal',
   desc: '当你的手牌只有颜色及属性各不相同的【杀】时可以宣告“无双”，下回合若你可以出牌，则你赢得游戏。',
-  hooks: [BOTU_ARM_HOOK, BOTU_TURN_START_HOOK, BOTU_CHECK_WIN_FALLBACK],
+  hooks: [BOTU_ARM_HOOK, BOTU_TURN_START_HOOK, BOTU_CHECK_WIN_FALLBACK, BOTU_BEFORE_TURN_START_HOOK],
 };
 
 export const LVMENG_GENERAL: GeneralPlugin = {
