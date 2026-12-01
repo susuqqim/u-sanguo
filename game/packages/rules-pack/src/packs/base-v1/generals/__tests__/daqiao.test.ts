@@ -288,6 +288,16 @@ describe('流离: 限定技', () => {
       promptId: test.state.pendingPrompt!.id,
     });
     expect(activated.ok).toBe(true);
+    // 先摸两张牌，再弹出选目标提示（大乔能先看到摸到的牌再选人）。
+    expect(playerOf(activated.state, 'p1').hand).toHaveLength(handBefore + 2);
+    expect(test.skillDraws).toHaveLength(1);
+    expect(test.skillDraws[0]).toMatchObject({
+      type: 'DRAW_CARDS',
+      playerId: 'p1',
+      count: 2,
+      cause: 'skill',
+      sourceEffectId: 'daqiao.liuli',
+    });
     expect(activated.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
 
     const prompt = activated.state.pendingPrompt as ChooseTargetPrompt;
@@ -306,14 +316,6 @@ describe('流离: 限定技', () => {
     });
     expect(resolved.ok).toBe(true);
     expect(playerOf(resolved.state, 'p1').hand).toHaveLength(handBefore + 2);
-    expect(test.skillDraws).toHaveLength(1);
-    expect(test.skillDraws[0]).toMatchObject({
-      type: 'DRAW_CARDS',
-      playerId: 'p1',
-      count: 2,
-      cause: 'skill',
-      sourceEffectId: 'daqiao.liuli',
-    });
     // Natural next seat would be p2; 流离 forces the chosen p3.
     expect(resolved.state.currentPlayerId).toBe('p3');
     expect(resolved.state.pendingPrompt?.kind).toBe('TURN_ACTION');

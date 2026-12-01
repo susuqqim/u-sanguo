@@ -15,6 +15,7 @@ import { GENERAL_MAP } from '../../../assets/asset-loader.js';
 
 const QIXI_SKILL_ID = 'ganning.qixi';
 const QIXI_TARGET_HANDLER_KEY = 'skill:ganning.qixi:target';
+const QIXI_BLIND_CARD_HANDLER_KEY = 'skill:ganning.qixi:blind_card';
 
 type PlayCardEvent = Extract<GameEvent, { type: 'PLAY_CARD' }>;
 
@@ -98,7 +99,51 @@ const QIXI_TARGET_CONTINUATION: ContinuationHandler = {
     const target = helpers.getPlayer(targetId);
     if (target.hasLeftGame || target.wushuangDeclared || target.hand.length === 0) return;
 
-    const picked = target.hand[helpers.randomInt(target.hand.length)];
+    // Expose only opaque blind slot tokens (`blind:0` .. `blind:N-1`) so target's
+    // hidden card identities are never leaked over the wire.
+    const blindTokens = target.hand.map((_card, index) => `blind:${index}`);
+    helpers.suspendForPrompt(
+      {
+        kind: 'CHOOSE_CARDS',
+        playerId: sourcePlayerId,
+        title: `奇袭：点选 ${target.name} 的暗牌`,
+        description: `选择 ${target.name} 的 1 张暗置手牌将其弃置（共 ${target.hand.length} 张）。`,
+        canPass: false,
+        sourceEffectId: QIXI_SKILL_ID,
+        eligibleCardUids: blindTokens,
+        minCount: 1,
+        maxCount: 1,
+        purpose: 'qixi_blind_discard',
+        blindTargetId: targetId,
+      },
+      QIXI_BLIND_CARD_HANDLER_KEY,
+      { sourcePlayerId, targetId },
+    );
+  },
+};
+
+const QIXI_BLIND_CARD_CONTINUATION: ContinuationHandler = {
+  key: QIXI_BLIND_CARD_HANDLER_KEY,
+  handle(_state, action, continuation, _frame, helpers) {
+    if (action.type !== 'RESPOND_CARDS' || action.cardUids.length === 0) return;
+
+    const meta = continuation.meta ?? {};
+    const sourcePlayerId =
+      typeof meta.sourcePlayerId === 'string' ? meta.sourcePlayerId : action.playerId;
+    const targetId = typeof meta.targetId === 'string' ? meta.targetId : undefined;
+    if (!targetId) return;
+
+    const target = helpers.getPlayer(targetId);
+    if (target.hasLeftGame || target.wushuangDeclared || target.hand.length === 0) return;
+
+    const token = action.cardUids[0] ?? '';
+    const match = /^blind:(\d+)$/.exec(token);
+    const parsedIndex = match ? Number.parseInt(match[1]!, 10) : 0;
+    const index =
+      Number.isInteger(parsedIndex) && parsedIndex >= 0 && parsedIndex < target.hand.length
+        ? parsedIndex
+        : 0;
+    const picked = target.hand[index];
     if (!picked) return;
 
     helpers.pushEvent({
@@ -108,6 +153,15 @@ const QIXI_TARGET_CONTINUATION: ContinuationHandler = {
       cause: 'other_effect',
       sourcePlayerId,
       sourceEffectId: QIXI_SKILL_ID,
+    });
+
+    const source = helpers.getPlayer(sourcePlayerId);
+    helpers.addLog({
+      type: 'skill',
+      actorId: sourcePlayerId,
+      targetIds: [targetId],
+      text: `${source.name}【奇袭】弃置了 ${target.name} 的第 ${index + 1} 张暗牌（【${picked.nameCn}】）。`,
+      effectSource: QIXI_SKILL_ID,
     });
   },
 };
@@ -119,7 +173,7 @@ const QIXI_SKILL: SkillPlugin = {
   type: 'normal',
   desc: '当你打出一张多色牌时，你可以弃置目标非“无双”角色一张牌。',
   hooks: [QIXI_HOOK],
-  continuations: [QIXI_TARGET_CONTINUATION],
+  continuations: [QIXI_TARGET_CONTINUATION, QIXI_BLIND_CARD_CONTINUATION],
 };
 
 export const GANNING_GENERAL: GeneralPlugin = {

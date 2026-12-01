@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  CardInstance,
   ClientAction,
   GeneralInfo,
   MaskedStateView,
@@ -27,6 +28,11 @@ import { SeatRing } from '../components/SeatRing';
 import { BaseCardArea } from '../components/BaseCardArea';
 import { CardHand } from '../components/CardHand';
 import { ResponseModal } from '../components/ResponseModal';
+import {
+  LongdanChoiceModal,
+  resolveLongdanPlayModes,
+  type LongdanMode,
+} from '../components/LongdanChoiceModal';
 import { ActionLog } from '../components/ActionLog';
 import { VictoryBanner } from '../components/VictoryBanner';
 import { SoundToggleButton, TableAnimations } from '../components/TableAnimations';
@@ -421,6 +427,10 @@ export function TablePage(props: TablePageProps = {}) {
 
   const [logOpen, setLogOpen] = useState(false);
   const [inspectGeneral, setInspectGeneral] = useState<GeneralInfo | null>(null);
+  const [longdanPending, setLongdanPending] = useState<{
+    card: CardInstance;
+    modes: LongdanMode[];
+  } | null>(null);
 
   const state = props.state !== undefined
     ? props.state
@@ -464,6 +474,10 @@ export function TablePage(props: TablePageProps = {}) {
     () => new Map(players.map((player) => [player.id, player] as const)),
     [players],
   );
+
+  useEffect(() => {
+    setLongdanPending(null);
+  }, [turnPrompt?.id]);
 
   useEffect(() => {
     if (!inspectGeneral) return;
@@ -539,7 +553,20 @@ export function TablePage(props: TablePageProps = {}) {
 
   const handlePlayCard = (uid: string) => {
     if (!viewerId) return;
-    send({ type: 'PLAY_CARD', playerId: viewerId, cardUid: uid, ...(promptId ? { promptId } : {}) });
+    const card = selfHand.find((entry) => entry.uid === uid);
+    const longdanModes = resolveLongdanPlayModes(state, selfPlayer, card);
+    if (card && longdanModes && longdanModes.length > 1) {
+      setLongdanPending({ card, modes: longdanModes });
+      return;
+    }
+    const asSlug = longdanModes && longdanModes.length === 1 ? longdanModes[0] : undefined;
+    send({
+      type: 'PLAY_CARD',
+      playerId: viewerId,
+      cardUid: uid,
+      ...(asSlug ? { asSlug } : {}),
+      ...(promptId ? { promptId } : {}),
+    });
   };
 
   const handlePlayCombo = (combo: { cardUids: string[]; asSlug: string }) => {
@@ -787,6 +814,28 @@ export function TablePage(props: TablePageProps = {}) {
           dispatch(action);
         }}
       />
+
+      <AnimatePresence>
+        {longdanPending && viewerId && (
+          <LongdanChoiceModal
+            card={longdanPending.card}
+            allowedModes={longdanPending.modes}
+            assetBaseUrl={assetBaseUrl || DEFAULT_ASSET_BASE}
+            onChoose={(asSlug) => {
+              const cardUid = longdanPending.card.uid;
+              setLongdanPending(null);
+              send({
+                type: 'PLAY_CARD',
+                playerId: viewerId,
+                cardUid,
+                asSlug,
+                ...(promptId ? { promptId } : {}),
+              });
+            }}
+            onCancel={() => setLongdanPending(null)}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {inspectGeneral && (

@@ -318,4 +318,41 @@ describe('龙胆: 酒杀当决斗', () => {
     expect(played.state.challenge).toMatchObject({ active: true, kind: 'jiusha_chain', penalty: 2 });
     expect(played.state.baseCard.card?.uid).toBe(card.uid);
   });
+
+  it('resolves an explicitly converted 决斗 as 酒杀 on a normal turn and logs 龙胆', () => {
+    const { registry, state } = createZhaoyunMatch();
+    const card = giveCard(state, 'p1', 'p1_duel_as_jiusha', 'jue_dou_red');
+
+    const played = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: card.uid,
+      asSlug: 'jiu_sha',
+    });
+
+    expect(played.ok).toBe(true);
+    expect(played.state.challenge).toMatchObject({ active: true, kind: 'jiusha_chain', penalty: 2 });
+    expect(played.state.baseCard.card?.uid).toBe(card.uid);
+    expect(played.state.logs.some((entry) => entry.effectSource === LONGDAN_SKILL_ID)).toBe(true);
+  });
+
+  it('auto-converts red 酒杀 to 决斗 when matching blue 决斗 by content only', () => {
+    const { registry, state } = createZhaoyunMatch();
+    state.baseCard = {
+      card: createCardInstance('jue_dou_blue', 'base_blue_duel'),
+      effectiveColor: 'blue',
+      matchContent: true,
+    };
+    const card = giveCard(state, 'p1', 'p1_red_jiusha', 'jiu_sha_red');
+
+    const played = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: card.uid,
+    });
+
+    expect(played.ok).toBe(true);
+    expect(played.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
+    expect(played.state.logs.some((entry) => entry.effectSource === LONGDAN_SKILL_ID)).toBe(true);
+  });
 });

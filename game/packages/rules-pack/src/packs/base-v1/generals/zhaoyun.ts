@@ -89,23 +89,60 @@ const LONGDAN_CONVERT_HOOK: EventHook = {
   when(state: EngineState, frame: ResolutionFrame): boolean {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return false;
-    if (!state.challenge?.active) return false;
-    // Only an unconverted 决斗 face is rewritten; an explicit 酒杀 play is left alone.
-    if (event.asSlug !== JUE_DOU_SLUG) return false;
     const card = playedCard(event);
-    if (card?.slug !== JUE_DOU_SLUG) return false;
-    return hasLongdan(state, event.playerId);
+    if (!card) return false;
+    if (card.slug !== JUE_DOU_SLUG && card.slug !== JIU_SHA_SLUG) return false;
+    if (!hasLongdan(state, event.playerId)) return false;
+
+    if (state.challenge?.active) {
+      // Inside 决战/决斗, an unconverted 决斗 face is rewritten to 酒杀.
+      return card.slug === JUE_DOU_SLUG && event.asSlug === JUE_DOU_SLUG;
+    }
+
+    // Normal turn, explicit conversion (e.g. from Longdan choice UI or API).
+    if (
+      (card.slug === JIU_SHA_SLUG && event.asSlug === JUE_DOU_SLUG) ||
+      (card.slug === JUE_DOU_SLUG && event.asSlug === JIU_SHA_SLUG)
+    ) {
+      return true;
+    }
+
+    // Normal turn, unconverted play that only matches baseCard via its converted alias
+    // (e.g. red 酒杀 played onto blue 决斗, or red 决斗 played onto blue 酒杀).
+    const baseCard = state.baseCard.card;
+    if (event.asSlug === card.slug && baseCard !== null) {
+      const base = state.baseCard;
+      const altSlug = card.slug === JIU_SHA_SLUG ? JUE_DOU_SLUG : JIU_SHA_SLUG;
+      const matchesPrinted =
+        card.baseColor === 'wild' ||
+        (base.effectiveColor !== null && card.baseColor === base.effectiveColor) ||
+        (base.matchContent && card.slug === baseCard.slug);
+      const matchesAlias = base.matchContent && baseCard.slug === altSlug;
+      return !matchesPrinted && matchesAlias;
+    }
+
+    return false;
   },
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return;
+    const card = playedCard(event);
+    if (!card) return;
 
-    event.asSlug = JIU_SHA_SLUG;
+    const altSlug = card.slug === JIU_SHA_SLUG ? JUE_DOU_SLUG : JIU_SHA_SLUG;
+    if (state.challenge?.active && card.slug === JUE_DOU_SLUG) {
+      event.asSlug = JIU_SHA_SLUG;
+    } else if (event.asSlug === card.slug) {
+      event.asSlug = altSlug;
+    }
+
+    const fromName = card.slug === JIU_SHA_SLUG ? '酒杀' : '决斗';
+    const toName = event.asSlug === JIU_SHA_SLUG ? '酒杀' : '决斗';
     const player = helpers.getPlayer(event.playerId);
     helpers.addLog({
       type: 'skill',
       actorId: event.playerId,
-      text: `${player.name}【龙胆】将【决斗】当【酒杀】打出`,
+      text: `${player.name}【龙胆】将【${fromName}】当【${toName}】打出`,
       effectSource: LONGDAN_SKILL_ID,
     });
   },

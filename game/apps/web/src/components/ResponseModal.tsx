@@ -25,6 +25,7 @@ import type {
   PlayerPublicView,
   ReorderCardsPrompt,
 } from '@u3k/protocol';
+import { CARD_BACK_ASSET } from '@u3k/rules-pack';
 
 export interface ResponseModalProps {
   prompt: PendingPrompt | null;
@@ -109,7 +110,13 @@ function cardFaceFromInstance(card: CardInstance, assetBaseUrl: string): CardFac
 
 const PURPOSE_LABELS: Record<string, string> = {
   jiu_followup_sha: '酒：追加杀',
-  tao_discard: '桃：弃牌',
+  tao_discard: '桃：弃置同色牌',
+  qingnang_tao_discard: '青囊：弃置同色牌',
+  qixi_blind_discard: '奇袭：点选弃置暗牌',
+  luoyi_pick_jiu: '裸衣：选择【酒】',
+  zhiheng_discard: '制衡：弃置手牌',
+  jiuyuan_discard: '救援：弃置手牌',
+  jijiu_wild_cost: '急救：弃置多色牌',
   discard: '弃置手牌',
 };
 
@@ -475,9 +482,104 @@ export function ResponseModal({
 
       // -------------------------------------------------------------------
       case 'CHOOSE_CARDS': {
-        const faces = facesFor(prompt.eligibleCardUids);
         const cardUids = selectedCardUids.filter((uid) => prompt.eligibleCardUids.includes(uid));
         const canConfirm = cardUids.length >= prompt.minCount && cardUids.length <= prompt.maxCount;
+        const isBlindPick =
+          prompt.purpose === 'qixi_blind_discard' ||
+          (prompt.eligibleCardUids.length > 0 &&
+            prompt.eligibleCardUids.every((uid) => uid.startsWith('blind:')));
+
+        if (isBlindPick) {
+          const backUrl = joinAssetUrl(assetBaseUrl, CARD_BACK_ASSET.webp1x);
+          const targetLabel = prompt.blindTargetId ? playerName(prompt.blindTargetId) : '目标角色';
+
+          return {
+            body: (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200 ring-1 ring-inset ring-amber-400/40">
+                    {purposeLabel(prompt.purpose)}
+                  </span>
+                  <span className="text-xs text-slate-300">
+                    目标：<strong className="text-amber-100">{targetLabel}</strong>（共{' '}
+                    {prompt.eligibleCardUids.length} 张暗牌）
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  {prompt.eligibleCardUids.map((token, fallbackIdx) => {
+                    const parsed = /^blind:(\d+)$/.exec(token);
+                    const slotNum = (parsed ? Number.parseInt(parsed[1]!, 10) : fallbackIdx) + 1;
+                    const selected = selectedCardUids.includes(token);
+                    return (
+                      <button
+                        key={token}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={`第 ${slotNum} 张暗牌`}
+                        onClick={() => toggleCard(token, prompt.maxCount)}
+                        className={`group relative flex flex-col items-center gap-1 rounded-xl border p-1.5 transition ${
+                          selected
+                            ? 'border-amber-300 bg-amber-400/20 shadow-[0_0_16px_rgba(251,191,36,0.35)] -translate-y-1'
+                            : 'border-slate-700 bg-slate-800/70 hover:-translate-y-0.5 hover:border-amber-400/60 hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="relative h-28 w-20 overflow-hidden rounded-lg">
+                          {backUrl ? (
+                            <img
+                              src={backUrl}
+                              alt={`暗牌 ${slotNum}`}
+                              draggable={false}
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center rounded-lg border border-amber-500/30 bg-slate-900 text-lg font-bold text-amber-300">
+                              ?
+                            </div>
+                          )}
+                          {selected && (
+                            <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow">
+                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            selected ? 'text-amber-200' : 'text-slate-300'
+                          }`}
+                        >
+                          第 {slotNum} 张
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[11px] text-slate-400">
+                  点击任意暗牌槽位，确认后将弃置对应位置的牌（已选 {cardUids.length}/{prompt.maxCount}）。
+                </p>
+              </div>
+            ),
+            hint: '点选 1 张暗牌后确认弃置',
+            confirm: (
+              <PrimaryButton
+                disabled={!canConfirm}
+                onClick={() =>
+                  dispatch({
+                    type: 'RESPOND_CARDS',
+                    playerId: prompt.playerId,
+                    promptId: prompt.id,
+                    cardUids,
+                  })
+                }
+              >
+                确认弃置
+              </PrimaryButton>
+            ),
+          };
+        }
+
+        const faces = facesFor(prompt.eligibleCardUids);
 
         return {
           body: (
@@ -831,37 +933,54 @@ export function ResponseModal({
 
       // -------------------------------------------------------------------
       case 'RESPOND_YES_NO': {
+        const qingnangColor =
+          prompt.sourceEffectId === 'huatuo.qingnang' &&
+          typeof prompt.contextData?.baseColor === 'string'
+            ? colorMeta(prompt.contextData.baseColor)
+            : null;
+
         return {
           body: (
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  dispatch({
-                    type: 'RESPOND_YES_NO',
-                    playerId: prompt.playerId,
-                    promptId: prompt.id,
-                    choice: true,
-                  })
-                }
-                className="flex h-20 items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-600/20 text-base font-bold text-emerald-100 transition hover:bg-emerald-600/30 active:scale-[0.98]"
-              >
-                {prompt.yesLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  dispatch({
-                    type: 'RESPOND_YES_NO',
-                    playerId: prompt.playerId,
-                    promptId: prompt.id,
-                    choice: false,
-                  })
-                }
-                className="flex h-20 items-center justify-center rounded-2xl border border-slate-500/60 bg-slate-700/40 text-base font-bold text-slate-200 transition hover:bg-slate-700/70 active:scale-[0.98]"
-              >
-                {prompt.noLabel}
-              </button>
+            <div className="space-y-3">
+              {qingnangColor && (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${qingnangColor.dot}`} />
+                  <span>
+                    当前基准色：<strong className={qingnangColor.text}>{qingnangColor.cn}色</strong>
+                    （视同为其打出一张{qingnangColor.cn}色【桃】，可弃任意张同色牌并结束其本轮出牌）
+                  </span>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch({
+                      type: 'RESPOND_YES_NO',
+                      playerId: prompt.playerId,
+                      promptId: prompt.id,
+                      choice: true,
+                    })
+                  }
+                  className="flex h-20 items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-600/20 text-base font-bold text-emerald-100 transition hover:bg-emerald-600/30 active:scale-[0.98]"
+                >
+                  {prompt.yesLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dispatch({
+                      type: 'RESPOND_YES_NO',
+                      playerId: prompt.playerId,
+                      promptId: prompt.id,
+                      choice: false,
+                    })
+                  }
+                  className="flex h-20 items-center justify-center rounded-2xl border border-slate-500/60 bg-slate-700/40 text-base font-bold text-slate-200 transition hover:bg-slate-700/70 active:scale-[0.98]"
+                >
+                  {prompt.noLabel}
+                </button>
+              </div>
             </div>
           ),
           hint: '请做出选择',

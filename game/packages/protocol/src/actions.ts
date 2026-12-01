@@ -61,6 +61,8 @@ export interface ChooseCardsPrompt extends BasePrompt {
   minCount: number;
   maxCount: number;
   purpose: string;
+  /** When selecting face-down cards from another player (e.g. 甘宁【奇袭】), identifies that player. */
+  blindTargetId?: PlayerId;
 }
 
 export interface RespondChallengePrompt extends BasePrompt {

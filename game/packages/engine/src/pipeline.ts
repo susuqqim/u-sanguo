@@ -597,9 +597,27 @@ function applyEvent(
       } else if (state.challenge?.active) {
         helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: state.currentPlayerId });
       } else {
-        state.turnPhase = 'ACTION';
-        openTurnAction(state, registry, helpers);
+        state.turnPhase = 'PRE_PLAY';
+        helpers.pushEvent({ type: 'PRE_PLAY', playerId: state.currentPlayerId });
       }
+      break;
+    }
+
+    case 'PRE_PLAY': {
+      if (state.phase !== 'playing' || state.winner !== null) break;
+      const player = findPlayer(state, event.playerId);
+      if (!player || player.hasLeftGame) break;
+      if (state.challenge?.active) {
+        helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: event.playerId });
+        break;
+      }
+      // If a pre-play hook (e.g. 华佗【青囊】) already played a card for this
+      // player during PRE_PLAY, do not open a normal TURN_ACTION window.
+      if (state.turnState.playedCardCount > 0 || state.turnState.drewCardCount > 0) {
+        break;
+      }
+      state.turnPhase = 'ACTION';
+      openTurnAction(state, registry, helpers);
       break;
     }
 
@@ -676,8 +694,8 @@ function finishFrame(
       if (state.challenge?.active) {
         helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: state.currentPlayerId });
       } else {
-        state.turnPhase = 'ACTION';
-        openTurnAction(state, registry, helpers);
+        state.turnPhase = 'PRE_PLAY';
+        helpers.pushEvent({ type: 'PRE_PLAY', playerId: state.currentPlayerId });
       }
     }
   }

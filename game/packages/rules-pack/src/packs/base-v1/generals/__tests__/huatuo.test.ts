@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ChooseCardsPrompt, ChooseTargetPrompt } from '@u3k/protocol';
+import type { ChooseCardsPrompt, ChooseTargetPrompt, RespondYesNoPrompt } from '@u3k/protocol';
 import type { RulePack } from '@u3k/engine';
 
 import { composeRulePacks, createMatchState, dispatchAction, validateRegistry } from '@u3k/engine';
@@ -80,85 +80,111 @@ function activateSkill(
 }
 
 describe('华佗【青囊】', () => {
-  it('lets the target discard any number of cards sharing the base colour, once per match', () => {
+  it('triggers before another player plays, acting as a virtual same-color 【桃】 for them, once per match', () => {
     const { registry, state } = setupHuatuoMatch({
-      p1Hand: ['jiu_red'],
+      p1Hand: ['wind_sha_red', 'jiu_blue'],
       p2Hand: ['wind_sha_red', 'tao_red', 'wind_sha_blue'],
+      p3Hand: ['earth_sha_yellow', 'water_sha_green'],
     });
 
-    const activated = activateSkill(registry, state, HUATUO_SKILL_QINGNANG);
-    expect(activated.ok).toBe(true);
-    expect(activated.state.players[0]!.usedLimitedSkills).toContain(HUATUO_SKILL_QINGNANG);
-    expect(activated.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
-
-    const targetPrompt = activated.state.pendingPrompt as ChooseTargetPrompt;
-    expect(targetPrompt.playerId).toBe('p1');
-    expect(targetPrompt.eligiblePlayerIds).toEqual(['p1', 'p2', 'p3']);
-
-    const targeted = dispatchAction(activated.state, registry, {
-      type: 'RESPOND_TARGETS',
+    // 华佗（p1）先正常打出一张红杀结束回合 -> 轮到 p2 出牌前触发【青囊】询问。
+    const p1Play = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
       playerId: 'p1',
-      promptId: activated.state.pendingPrompt!.id,
-      targetIds: ['p2'],
+      cardUid: 'p1_0_wind_sha_red',
+      promptId: state.pendingPrompt!.id,
     });
+    expect(p1Play.ok).toBe(true);
+    expect(p1Play.state.currentPlayerId).toBe('p2');
+    expect(p1Play.state.pendingPrompt?.kind).toBe('RESPOND_YES_NO');
+    expect(p1Play.state.pendingPrompt?.playerId).toBe('p1');
 
-    expect(targeted.ok).toBe(true);
-    expect(targeted.state.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
-    expect(targeted.state.pendingPrompt?.playerId).toBe('p2');
+    const confirmPrompt = p1Play.state.pendingPrompt as RespondYesNoPrompt;
+    expect(confirmPrompt.sourceEffectId).toBe(HUATUO_SKILL_QINGNANG);
+    expect(confirmPrompt.contextData).toMatchObject({ targetId: 'p2', baseColor: 'red' });
 
-    const discardPrompt = targeted.state.pendingPrompt as ChooseCardsPrompt;
-    expect(discardPrompt.purpose).toBe('qingnang_tao_discard');
+    // 华佗选择发动【青囊】：视同为 p2 打出一张红色【桃】，基准牌变为红【桃】且 p2 可弃同色牌。
+    const confirmed = dispatchAction(p1Play.state, registry, {
+      type: 'RESPOND_YES_NO',
+      playerId: 'p1',
+      promptId: confirmPrompt.id,
+      choice: true,
+    });
+    expect(confirmed.ok).toBe(true);
+    expect(confirmed.state.players[0]!.usedLimitedSkills).toContain(HUATUO_SKILL_QINGNANG);
+    expect(confirmed.state.baseCard.card?.slug).toBe('tao');
+    expect(confirmed.state.baseCard.effectiveColor).toBe('red');
+    expect(confirmed.state.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
+    expect(confirmed.state.pendingPrompt?.playerId).toBe('p2');
+
+    const discardPrompt = confirmed.state.pendingPrompt as ChooseCardsPrompt;
+    expect(discardPrompt.purpose).toBe('tao_discard');
     expect(discardPrompt.minCount).toBe(0);
     expect(discardPrompt.maxCount).toBe(2);
     expect(discardPrompt.canPass).toBe(true);
-    expect(discardPrompt.eligibleCardUids).toEqual([
-      'p2_0_wind_sha_red',
-      'p2_1_tao_red',
-    ]);
+    expect(discardPrompt.eligibleCardUids).toEqual(['p2_0_wind_sha_red', 'p2_1_tao_red']);
 
-    const discarded = dispatchAction(targeted.state, registry, {
+    const discarded = dispatchAction(confirmed.state, registry, {
       type: 'RESPOND_CARDS',
       playerId: 'p2',
-      promptId: targeted.state.pendingPrompt!.id,
+      promptId: discardPrompt.id,
       cardUids: ['p2_0_wind_sha_red', 'p2_1_tao_red'],
     });
-
     expect(discarded.ok).toBe(true);
     expect(discarded.state.players[1]!.hand.map((card) => card.uid)).toEqual(['p2_2_wind_sha_blue']);
     expect(discarded.state.discardPile.map((card) => card.uid)).toEqual(
       expect.arrayContaining(['p2_0_wind_sha_red', 'p2_1_tao_red']),
     );
-
-    // 行动窗口回到华佗，但限定技已消耗。
+    // 视同已为 p2 打出【桃】，p2 不再摸牌也不再重复出牌，回合直接进入 p3，且限定技已用不再询问华佗。
+    expect(discarded.state.currentPlayerId).toBe('p3');
     expect(discarded.state.pendingPrompt?.kind).toBe('TURN_ACTION');
-    expect(discarded.state.pendingPrompt?.playerId).toBe('p1');
-
-    const again = activateSkill(registry, discarded.state, HUATUO_SKILL_QINGNANG);
-    expect(again.ok).toBe(false);
-    expect(again.error).toContain(HUATUO_SKILL_QINGNANG);
+    expect(discarded.state.pendingPrompt?.playerId).toBe('p3');
   });
 
-  it('offers nothing when the target has no card matching the base colour', () => {
+  it('can also be activated before Huatuo plays on his own turn, and skips discard prompt when target has no matching color', () => {
     const { registry, state } = setupHuatuoMatch({
-      p1Hand: ['jiu_red'],
-      p2Hand: ['wind_sha_blue'],
+      p1Hand: ['wind_sha_blue', 'jiu_yellow'],
+      p2Hand: ['earth_sha_yellow', 'water_sha_green'],
+      p3Hand: ['ice_sha_blue'],
     });
 
+    // 华佗自己出牌前发动【青囊】，手牌无红色牌 -> 视同打出红【桃】，免摸牌且直接传给 p2。
     const activated = activateSkill(registry, state, HUATUO_SKILL_QINGNANG);
     expect(activated.ok).toBe(true);
+    expect(activated.state.players[0]!.usedLimitedSkills).toContain(HUATUO_SKILL_QINGNANG);
+    expect(activated.state.players[0]!.hand).toHaveLength(2);
+    expect(activated.state.baseCard.card?.slug).toBe('tao');
+    expect(activated.state.baseCard.effectiveColor).toBe('red');
+    expect(activated.state.currentPlayerId).toBe('p2');
+    expect(activated.state.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(activated.state.pendingPrompt?.playerId).toBe('p2');
+  });
 
-    const targeted = dispatchAction(activated.state, registry, {
-      type: 'RESPOND_TARGETS',
-      playerId: 'p1',
-      promptId: activated.state.pendingPrompt!.id,
-      targetIds: ['p2'],
+  it('lets Huatuo decline before target plays without consuming the limited skill', () => {
+    const { registry, state } = setupHuatuoMatch({
+      p1Hand: ['wind_sha_red', 'jiu_blue'],
+      p2Hand: ['tao_red', 'wind_sha_blue'],
     });
 
-    expect(targeted.ok).toBe(true);
-    // 目标没有同色牌：不弹弃牌提示，行动窗口回到华佗。
-    expect(targeted.state.pendingPrompt?.kind).toBe('TURN_ACTION');
-    expect(targeted.state.pendingPrompt?.playerId).toBe('p1');
-    expect(targeted.state.players[1]!.hand).toHaveLength(1);
+    const p1Play = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: 'p1_0_wind_sha_red',
+      promptId: state.pendingPrompt!.id,
+    });
+    expect(p1Play.state.pendingPrompt?.kind).toBe('RESPOND_YES_NO');
+
+    const declined = dispatchAction(p1Play.state, registry, {
+      type: 'RESPOND_YES_NO',
+      playerId: 'p1',
+      promptId: p1Play.state.pendingPrompt!.id,
+      choice: false,
+    });
+    expect(declined.ok).toBe(true);
+    expect(declined.state.players[0]!.usedLimitedSkills).not.toContain(HUATUO_SKILL_QINGNANG);
+    expect(declined.state.currentPlayerId).toBe('p2');
+    expect(declined.state.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(declined.state.pendingPrompt?.playerId).toBe('p2');
   });
 });
 

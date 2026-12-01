@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type {
+  CardInstance,
   ClientAction,
   GeneralInfo,
   MonoColor,
@@ -50,6 +51,11 @@ import { SeatRing } from '../components/SeatRing';
 import { BaseCardArea } from '../components/BaseCardArea';
 import { CardHand, type PlayableCombo } from '../components/CardHand';
 import { ResponseModal } from '../components/ResponseModal';
+import {
+  LongdanChoiceModal,
+  resolveLongdanPlayModes,
+  type LongdanMode,
+} from '../components/LongdanChoiceModal';
 import { ActionLog } from '../components/ActionLog';
 import { ScenarioBuilder, type ScenarioConfig } from '../components/ScenarioBuilder';
 import InteractionMatrixView from '../components/InteractionMatrixView';
@@ -249,6 +255,10 @@ export function SandboxPage() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [inspectGeneral, setInspectGeneral] = useState<GeneralInfo | null>(null);
+  const [longdanPending, setLongdanPending] = useState<{
+    card: CardInstance;
+    modes: LongdanMode[];
+  } | null>(null);
   const [overlayText, setOverlayText] = useState('');
   const lastScenarioRef = useRef<ScenarioConfig | null>(null);
 
@@ -301,6 +311,9 @@ export function SandboxPage() {
   const pendingPrompt = view?.pendingPrompt ?? null;
   const viewerPrompt =
     pendingPrompt && viewer !== null && pendingPrompt.playerId === viewer ? pendingPrompt : null;
+  useEffect(() => {
+    setLongdanPending(null);
+  }, [viewerPrompt?.id]);
   const turnPrompt: TurnActionPrompt | null =
     viewerPrompt?.kind === 'TURN_ACTION' ? viewerPrompt : null;
   const responsePrompt =
@@ -426,10 +439,18 @@ export function SandboxPage() {
 
   const handlePlayCard = (uid: string) => {
     if (!viewer || !viewerPrompt || !playableUids.includes(uid)) return;
+    const card = selfHand.find((entry) => entry.uid === uid);
+    const longdanModes = resolveLongdanPlayModes(view, viewerPlayer, card);
+    if (card && longdanModes && longdanModes.length > 1) {
+      setLongdanPending({ card, modes: longdanModes });
+      return;
+    }
+    const asSlug = longdanModes && longdanModes.length === 1 ? longdanModes[0] : undefined;
     dispatchAction({
       type: 'PLAY_CARD',
       playerId: viewer,
       cardUid: uid,
+      ...(asSlug ? { asSlug } : {}),
       promptId: viewerPrompt.id,
     });
   };
@@ -982,6 +1003,26 @@ export function SandboxPage() {
         assetBaseUrl={assetBaseUrl}
         onDispatch={dispatchAction}
       />
+
+      {longdanPending && viewer && viewerPrompt && (
+        <LongdanChoiceModal
+          card={longdanPending.card}
+          allowedModes={longdanPending.modes}
+          assetBaseUrl={assetBaseUrl}
+          onChoose={(asSlug) => {
+            const cardUid = longdanPending.card.uid;
+            setLongdanPending(null);
+            dispatchAction({
+              type: 'PLAY_CARD',
+              playerId: viewer,
+              cardUid,
+              asSlug,
+              promptId: viewerPrompt.id,
+            });
+          }}
+          onCancel={() => setLongdanPending(null)}
+        />
+      )}
 
       {inspectGeneral && (
         <div

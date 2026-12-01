@@ -9,7 +9,7 @@ import {
   type GameEvent,
   type RulePack,
 } from '@u3k/engine';
-import type { ChooseTargetPrompt, PlayerId } from '@u3k/protocol';
+import type { ChooseCardsPrompt, ChooseTargetPrompt, PlayerId } from '@u3k/protocol';
 
 import { BASE_U3K_RULE_PACK, createCardInstance } from '../../../../index.js';
 import { GENERAL_MAP } from '../../../../assets/asset-loader.js';
@@ -119,7 +119,7 @@ describe('GANNING_GENERAL', () => {
     expect(skill.continuations?.[0]?.key).toBe('skill:ganning.qixi:target');
   });
 
-  it('offers every non-wushuang opponent as a target and discards one random card', () => {
+  it('offers every non-wushuang opponent as a target and lets Ganning pick a blind card index to discard', () => {
     const match = createGanningMatch({
       p1Hand: ['wuzhongshengyou_wild', 'fire_sha_blue', 'wind_sha_red'],
       p2Hand: ['earth_sha_green', 'water_sha_blue', 'ice_sha_red'],
@@ -138,16 +138,36 @@ describe('GANNING_GENERAL', () => {
     expect(prompt.maxCount).toBe(1);
     expect(prompt.canPass).toBe(true);
 
-    const responded = dispatchAction(played.state, match.registry, {
+    const targeted = dispatchAction(played.state, match.registry, {
       type: 'RESPOND_TARGETS',
       playerId: 'p1',
       promptId: prompt.id,
       targetIds: ['p2'],
     });
+    expect(targeted.ok).toBe(true);
+    expect(targeted.state.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
+
+    // Second step: opaque blind slot picker (`blind:0..2`), leaking zero card identities.
+    const blindPrompt = targeted.state.pendingPrompt as ChooseCardsPrompt;
+    expect(blindPrompt.playerId).toBe('p1');
+    expect(blindPrompt.purpose).toBe('qixi_blind_discard');
+    expect(blindPrompt.blindTargetId).toBe('p2');
+    expect(blindPrompt.eligibleCardUids).toEqual(['blind:0', 'blind:1', 'blind:2']);
+    expect(blindPrompt.minCount).toBe(1);
+    expect(blindPrompt.maxCount).toBe(1);
+
+    // Pick index 1 (the second blind card = water_sha_blue).
+    const responded = dispatchAction(targeted.state, match.registry, {
+      type: 'RESPOND_CARDS',
+      playerId: 'p1',
+      promptId: blindPrompt.id,
+      cardUids: ['blind:1'],
+    });
     expect(responded.ok).toBe(true);
 
     const p2After = responded.state.players[1]!;
     expect(p2After.hand).toHaveLength(2);
+    expect(p2After.hand.map((card) => card.uid)).toEqual([p2UidsBefore[0], p2UidsBefore[2]]);
 
     expect(match.discardEvents).toHaveLength(1);
     const discard = match.discardEvents[0]!;
@@ -155,9 +175,8 @@ describe('GANNING_GENERAL', () => {
     expect(discard.cause).toBe('other_effect');
     expect(discard.sourcePlayerId).toBe('p1');
     expect(discard.sourceEffectId).toBe('ganning.qixi');
-    expect(discard.cardUids).toHaveLength(1);
-    expect(p2UidsBefore).toContain(discard.cardUids[0]);
-    expect(responded.state.discardPile.some((card) => card.uid === discard.cardUids[0])).toBe(true);
+    expect(discard.cardUids).toEqual([p2UidsBefore[1]]);
+    expect(responded.state.discardPile.some((card) => card.uid === p2UidsBefore[1])).toBe(true);
   });
 
   it('excludes players who have already declared 无双 from the target list', () => {

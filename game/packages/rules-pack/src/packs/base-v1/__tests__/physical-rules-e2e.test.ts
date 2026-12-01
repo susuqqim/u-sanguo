@@ -818,5 +818,155 @@ describe('《U三国》实体规则全量端到端验收测试 (Physical Rules E
       expect(y.ok).toBe(true);
       expect(y.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
     });
+
+    it('拍板细则 E2E：赵云龙胆双向切换 + 大乔流离先摸 2 再选人 + 华佗青囊目标出牌前视同打同色桃（联动孙权救援） + 甘宁奇袭点选暗牌索引', () => {
+      // 1) 赵云【龙胆】：普通回合将【决斗】当【酒杀】开酒杀决战，以及异色内容匹配【酒杀】自动当【决斗】
+      const { registry: r1, state: s1 } = buildScenario({
+        baseDefId: 'wind_sha_red',
+        seats: [
+          { id: 'p1', name: '赵云', generalSlug: 'zhaoyun', hand: ['jue_dou_red', 'ice_sha_blue'] },
+          { id: 'p2', name: '对手', hand: ['water_sha_green', 'earth_sha_yellow'] },
+        ],
+      });
+      const zy = dispatchAction(s1, r1, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: playerOf(s1, 'p1').hand[0]!.uid,
+        asSlug: 'jiu_sha',
+        promptId: s1.pendingPrompt!.id,
+      });
+      expect(zy.ok).toBe(true);
+      expect(zy.state.challenge).toMatchObject({ active: true, kind: 'jiusha_chain', penalty: 2 });
+      expect(zy.state.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+      expect(zy.state.pendingPrompt?.playerId).toBe('p2');
+
+      // 2) 大乔【流离】：先摸 2 张进手牌（大乔视角立即可见），再选目标角色出牌
+      const { registry: r2, state: s2 } = buildScenario({
+        baseDefId: 'wind_sha_red',
+        deckPrefix: ['tao_red', 'shan_wild'],
+        seats: [
+          { id: 'p1', name: '大乔', generalSlug: 'daqiao', hand: ['ice_sha_blue', 'earth_sha_yellow'] },
+          { id: 'p2', name: '下家', hand: ['fire_sha_red', 'water_sha_green'] },
+          { id: 'p3', name: '指定目标', hand: ['wind_sha_blue', 'earth_sha_green'] },
+        ],
+      });
+      const dq1 = dispatchAction(s2, r2, {
+        type: 'ACTIVATE_SKILL',
+        playerId: 'p1',
+        skillId: 'daqiao.liuli',
+        promptId: s2.pendingPrompt!.id,
+      });
+      expect(dq1.ok).toBe(true);
+      // 选目标前，2 张牌已进入大乔手牌且仅对大乔可见
+      expect(playerOf(dq1.state, 'p1').hand.map((c) => c.defId)).toEqual([
+        'ice_sha_blue',
+        'earth_sha_yellow',
+        'tao_red',
+        'shan_wild',
+      ]);
+      expect(dq1.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
+      const dq2 = dispatchAction(dq1.state, r2, {
+        type: 'RESPOND_TARGETS',
+        playerId: 'p1',
+        promptId: dq1.state.pendingPrompt!.id,
+        targetIds: ['p3'],
+      });
+      expect(dq2.ok).toBe(true);
+      expect(dq2.state.currentPlayerId).toBe('p3');
+      expect(dq2.state.pendingPrompt?.kind).toBe('TURN_ACTION');
+
+      // 3) 华佗【青囊】：吴将（孙权）出牌前触发询问，发动后视同为其打出同色【桃】 -> 弃同色牌 + 触发孙权【救援】 + 基准牌变红桃 + 结束其回合
+      const { registry: r3, state: s3 } = buildScenario({
+        baseDefId: 'wind_sha_red',
+        seats: [
+          { id: 'p1', name: '华佗', generalSlug: 'huatuo', hand: ['fire_sha_red', 'ice_sha_blue'] },
+          { id: 'p2', name: '孙权', generalSlug: 'sunquan', hand: ['tao_red', 'water_sha_red', 'earth_sha_blue', 'wind_sha_green'] },
+          { id: 'p3', name: 'C', hand: ['ice_sha_yellow', 'fire_sha_blue'] },
+        ],
+      });
+      let ht = dispatchAction(s3, r3, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: playerOf(s3, 'p1').hand[0]!.uid,
+        promptId: s3.pendingPrompt!.id,
+      });
+      expect(ht.state.pendingPrompt?.kind).toBe('RESPOND_YES_NO');
+      expect(ht.state.pendingPrompt?.playerId).toBe('p1');
+      ht = dispatchAction(ht.state, r3, {
+        type: 'RESPOND_YES_NO',
+        playerId: 'p1',
+        promptId: ht.state.pendingPrompt!.id,
+        choice: true,
+      });
+      expect(ht.ok).toBe(true);
+      expect(ht.state.baseCard.card?.slug).toBe('tao');
+      expect(ht.state.baseCard.effectiveColor).toBe('red');
+      // 孙权收到【桃】弃置同色牌提示，弃掉 2 张红牌
+      expect(ht.state.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
+      expect(ht.state.pendingPrompt?.playerId).toBe('p2');
+      const sqRedUids = playerOf(ht.state, 'p2').hand
+        .filter((c) => c.baseColor === 'red')
+        .map((c) => c.uid);
+      ht = dispatchAction(ht.state, r3, {
+        type: 'RESPOND_CARDS',
+        playerId: 'p2',
+        promptId: ht.state.pendingPrompt!.id,
+        cardUids: sqRedUids,
+      });
+      // 吴将使用【桃】真实触发孙权【救援】再弃 1 张牌！
+      expect(ht.ok).toBe(true);
+      expect(ht.state.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
+      expect(ht.state.pendingPrompt?.playerId).toBe('p2');
+      ht = dispatchAction(ht.state, r3, {
+        type: 'RESPOND_CARDS',
+        playerId: 'p2',
+        promptId: ht.state.pendingPrompt!.id,
+        cardUids: [playerOf(ht.state, 'p2').hand[0]!.uid],
+      });
+      expect(ht.ok).toBe(true);
+      expect(playerOf(ht.state, 'p2').hand).toHaveLength(1);
+      expect(ht.state.currentPlayerId).toBe('p3');
+
+      // 4) 甘宁【奇袭】：选目标后点选暗牌索引（且抗作弊投影不泄露目标真实牌面）
+      const { registry: r4, state: s4 } = buildScenario({
+        baseDefId: 'wind_sha_red',
+        seats: [
+          { id: 'p1', name: '甘宁', generalSlug: 'ganning', hand: ['wuzhongshengyou_wild', 'fire_sha_red'] },
+          { id: 'p2', name: '目标', hand: ['earth_sha_green', 'water_sha_blue', 'ice_sha_red'] },
+        ],
+      });
+      let gn = dispatchAction(s4, r4, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: playerOf(s4, 'p1').hand[0]!.uid,
+        chosenColor: 'red',
+        promptId: s4.pendingPrompt!.id,
+      });
+      expect(gn.state.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
+      gn = dispatchAction(gn.state, r4, {
+        type: 'RESPOND_TARGETS',
+        playerId: 'p1',
+        promptId: gn.state.pendingPrompt!.id,
+        targetIds: ['p2'],
+      });
+      expect(gn.ok).toBe(true);
+      const ganningView = projectStateForPlayer(gn.state, 'p1');
+      expect(ganningView.players.find((p) => p.id === 'p2')?.visibleHand).toBeUndefined();
+      expect(ganningView.pendingPrompt?.kind).toBe('CHOOSE_CARDS');
+      if (ganningView.pendingPrompt?.kind !== 'CHOOSE_CARDS') throw new Error('expected blind pick');
+      expect(ganningView.pendingPrompt.eligibleCardUids).toEqual(['blind:0', 'blind:1', 'blind:2']);
+      // 点选第 3 张暗牌（index 2 = ice_sha_red）
+      gn = dispatchAction(gn.state, r4, {
+        type: 'RESPOND_CARDS',
+        playerId: 'p1',
+        promptId: ganningView.pendingPrompt.id,
+        cardUids: ['blind:2'],
+      });
+      expect(gn.ok).toBe(true);
+      expect(playerOf(gn.state, 'p2').hand.map((c) => c.defId)).toEqual([
+        'earth_sha_green',
+        'water_sha_blue',
+      ]);
+    });
   });
 });

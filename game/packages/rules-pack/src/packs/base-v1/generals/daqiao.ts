@@ -6,7 +6,9 @@ import type {
   ContinuationHandler,
   EngineHelpers,
   EngineState,
+  EventHook,
   GeneralPlugin,
+  ResolutionFrame,
   SkillPlugin,
 } from '../../../types.js';
 
@@ -70,6 +72,46 @@ function otherActivePlayerIds(state: EngineState, playerId: PlayerId): PlayerId[
     .map((player) => player.id);
 }
 
+const LIULI_AFTER_DRAW_HOOK: EventHook = {
+  id: 'skill:daqiao.liuli:after_draw',
+  sourceId: LIULI_SKILL_ID,
+  phase: 'AFTER',
+  eventTypes: ['DRAW_CARDS'],
+  priority: 40,
+  when(_state: EngineState, frame: ResolutionFrame): boolean {
+    return frame.event.type === 'DRAW_CARDS' && frame.event.sourceEffectId === LIULI_SKILL_ID;
+  },
+  run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
+    if (frame.event.type !== 'DRAW_CARDS') return;
+    const playerId = frame.event.playerId;
+
+    const eligibleIds = otherActivePlayerIds(state, playerId);
+    if (eligibleIds.length === 0) return;
+
+    const drawnNames = (frame.event.drawnCards ?? []).map((card) => `【${card.nameCn}】`).join('、');
+    const description = drawnNames
+      ? `你已摸到 ${drawnNames}，请选择一名其他角色开始出牌。`
+      : '你已摸 2 张牌，请选择一名其他角色开始出牌。';
+
+    helpers.suspendForPrompt(
+      {
+        kind: 'CHOOSE_TARGET',
+        playerId,
+        title: '流离',
+        description,
+        canPass: false,
+        sourceEventId: frame.event.id,
+        sourceEffectId: LIULI_SKILL_ID,
+        eligiblePlayerIds: eligibleIds,
+        minCount: 1,
+        maxCount: 1,
+      },
+      LIULI_TARGET_HANDLER_KEY,
+      { sourcePlayerId: playerId, eligibleIds },
+    );
+  },
+};
+
 const LIULI_TARGET_CONTINUATION: ContinuationHandler = {
   key: LIULI_TARGET_HANDLER_KEY,
   handle(state, action, continuation, _frame, helpers) {
@@ -88,17 +130,20 @@ const LIULI_TARGET_CONTINUATION: ContinuationHandler = {
     const target = helpers.getPlayer(targetId);
     if (target.hasLeftGame) return;
 
+    // Set forcedNextPlayerId and close any remaining turn play window so that
+    // once the DRAW_CARDS frame cleans up, resumeTurnFlow pushes TURN_END
+    // cleanly into the chosen target's turn.
     state.turnState.forcedNextPlayerId = targetId;
+    state.turnState.extraPlaysAllowed = 0;
+    state.turnState.custom.afterDrawPassed = true;
 
-    // Push TURN_END first and DRAW_CARDS second: the stack is LIFO, so Daqiao
-    // draws her two cards and then her turn ends into the chosen target's turn.
-    helpers.pushEvent({ type: 'TURN_END', playerId: sourcePlayerId });
-    helpers.pushEvent({
-      type: 'DRAW_CARDS',
-      playerId: sourcePlayerId,
-      count: 2,
-      cause: 'skill',
-      sourceEffectId: LIULI_SKILL_ID,
+    const source = helpers.getPlayer(sourcePlayerId);
+    helpers.addLog({
+      type: 'skill',
+      actorId: sourcePlayerId,
+      targetIds: [targetId],
+      text: `${source.name}【流离】摸 2 张牌后，指定 ${target.name} 开始出牌。`,
+      effectSource: LIULI_SKILL_ID,
     });
   },
 };
@@ -109,6 +154,7 @@ const LIULI_SKILL: SkillPlugin = {
   name: '流离',
   type: 'limited',
   desc: '限定技，在你出牌前你可以摸两张牌，然后选择目标角色出牌。',
+  hooks: [LIULI_AFTER_DRAW_HOOK],
   activeSkill: {
     skillId: LIULI_SKILL_ID,
     name: '流离',
@@ -125,24 +171,16 @@ const LIULI_SKILL: SkillPlugin = {
       const playerId = action.playerId;
       helpers.markLimitedSkillUsed(playerId, LIULI_SKILL_ID);
 
-      const eligibleIds = otherActivePlayerIds(state, playerId);
-      if (eligibleIds.length === 0) return;
+      if (otherActivePlayerIds(state, playerId).length === 0) return;
 
-      helpers.suspendForPrompt(
-        {
-          kind: 'CHOOSE_TARGET',
-          playerId,
-          title: '流离',
-          description: '选择一名其他角色，摸两张牌后由该角色开始出牌。',
-          canPass: false,
-          sourceEffectId: LIULI_SKILL_ID,
-          eligiblePlayerIds: eligibleIds,
-          minCount: 1,
-          maxCount: 1,
-        },
-        LIULI_TARGET_HANDLER_KEY,
-        { sourcePlayerId: playerId, eligibleIds },
-      );
+      // 先摸两张牌，摸牌结算后在 LIULI_AFTER_DRAW_HOOK 中让大乔看完新牌再指定目标。
+      helpers.pushEvent({
+        type: 'DRAW_CARDS',
+        playerId,
+        count: 2,
+        cause: 'skill',
+        sourceEffectId: LIULI_SKILL_ID,
+      });
     },
   },
   continuations: [LIULI_TARGET_CONTINUATION],

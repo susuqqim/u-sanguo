@@ -197,7 +197,7 @@ export type GameEvent =
     }
   | {
       id: string;
-      type: 'TURN_START' | 'TURN_END' | 'ADVANCE_TURN';
+      type: 'TURN_START' | 'PRE_PLAY' | 'TURN_END' | 'ADVANCE_TURN';
       playerId: PlayerId;
       sourceEffectId?: string;
     }

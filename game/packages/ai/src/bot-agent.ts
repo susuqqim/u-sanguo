@@ -10,6 +10,7 @@ import type {
   RespondPreventWinPrompt,
   RespondSubstitutePrompt,
   RespondWuxiePrompt,
+  RespondYesNoPrompt,
   TurnActionPrompt,
 } from '@u3k/protocol';
 
@@ -172,6 +173,21 @@ function chooseTurnAction(
     return { type: 'PLAY_CARD', playerId: botId, cardUid: single.uid, promptId: prompt.id };
   }
 
+  // 华佗【青囊】：自己回合手牌中有 >= 2 张与基准色同色的牌，或无牌可出时发动，视同打出同色【桃】批量弃牌或免摸牌。
+  const baseColor = view.baseCard.effectiveColor;
+  const hasQingnang = prompt.activatableSkills.some((skill) => skill.skillId === 'huatuo.qingnang');
+  if (hasQingnang && baseColor !== null && difficulty !== 'easy') {
+    const sameColorCount = hand.filter((card) => card.baseColor === baseColor).length;
+    if (sameColorCount >= 2 || (!single && !comboCandidate)) {
+      return {
+        type: 'ACTIVATE_SKILL',
+        playerId: botId,
+        skillId: 'huatuo.qingnang',
+        promptId: prompt.id,
+      };
+    }
+  }
+
   const singleScore = single ? scoreCardToPlay(view, single, botId) : Number.NEGATIVE_INFINITY;
   const comboSweepsHand = comboCandidate
     ? handCount === comboCandidate.combo.cardUids.length
@@ -251,9 +267,13 @@ function chooseCards(
     // Follow up 酒 with a same-colour 杀 whenever possible: shedding another
     // card is always good in UNO and it upgrades the play to 酒杀.
     chosen = eligible.slice(0, Math.min(1, maxCount));
-  } else if (prompt.purpose === 'tao_discard') {
+  } else if (prompt.purpose === 'tao_discard' || prompt.purpose === 'qingnang_tao_discard') {
     // 【桃】 lets us discard any number of same-colour cards: dump them all.
     chosen = eligible.slice(0, maxCount);
+  } else if (prompt.purpose === 'qixi_blind_discard' && eligible.length > 0) {
+    // 甘宁【奇袭】暗牌点选：按回合数确定性挑选一个暗牌槽位。
+    const picked = eligible[view.turnNumber % eligible.length]!;
+    chosen = [picked];
   } else if (minCount > 0) {
     chosen = eligible.slice(0, Math.min(minCount, maxCount));
   } else {
@@ -368,6 +388,36 @@ function chooseSubstituteResponse(
   return { type: 'PASS', playerId: botId, promptId: prompt.id };
 }
 
+function chooseYesNoResponse(
+  view: MaskedStateView,
+  botId: PlayerId,
+  prompt: RespondYesNoPrompt,
+): ClientAction {
+  let choice = true;
+
+  if (prompt.sourceEffectId === 'huatuo.qingnang') {
+    const targetId =
+      typeof prompt.contextData?.targetId === 'string' ? prompt.contextData.targetId : null;
+    if (targetId === botId) {
+      choice = true;
+    } else if (view.mode === 'identity_team' && targetId) {
+      const self = findPlayer(view, botId);
+      const target = findPlayer(view, targetId);
+      choice = Boolean(self?.camp && target?.camp && self.camp === target.camp);
+    } else {
+      // Do not waste limited 【青囊】 giving opponents a free 【桃】 in UNO mode.
+      choice = false;
+    }
+  }
+
+  return {
+    type: 'RESPOND_YES_NO',
+    playerId: botId,
+    promptId: prompt.id,
+    choice,
+  };
+}
+
 function choosePreventWin(
   botId: PlayerId,
   prompt: RespondPreventWinPrompt,
@@ -438,12 +488,7 @@ export function chooseBotAction(
       return chooseSubstituteResponse(view, botId, prompt);
 
     case 'RESPOND_YES_NO':
-      return {
-        type: 'RESPOND_YES_NO',
-        playerId: botId,
-        promptId: prompt.id,
-        choice: true,
-      };
+      return chooseYesNoResponse(view, botId, prompt);
 
     case 'REORDER_CARDS':
       return {
