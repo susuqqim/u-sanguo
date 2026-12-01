@@ -132,6 +132,39 @@ const SHUANGXIONG_AS_CARD_MODIFIER: CardViewModifier = {
  * more action window as long as 颜良文丑 still holds a card that may serve as a
  * 决斗. Non-duel plays never extend the chain, and PASS ends the turn normally.
  */
+const SHUANGXIONG_CONVERT_PLAY_HOOK: EventHook = {
+  id: 'hook:yanliangwenchou.shuangxiong:convert_play',
+  sourceId: SHUANGXIONG_SKILL_ID,
+  phase: 'BEFORE',
+  eventTypes: ['PLAY_CARD'],
+  priority: 10,
+  when(state: EngineState, frame: ResolutionFrame): boolean {
+    const event = frame.event as PlayCardEvent;
+    if (event.type !== 'PLAY_CARD') return false;
+    if (event.asSlug === JUE_DOU_SLUG || event.asSlug === JIU_SHA_SLUG) return false;
+    const player = state.players.find((candidate) => candidate.id === event.playerId);
+    const color = player?.turnFlags[FLAG_COLOR];
+    if (typeof color !== 'string') return false;
+    const card = event.cards[event.cards.length - 1];
+    if (!card || card.slug === JIU_SHA_SLUG) return false;
+    const viewColor = event.effectiveView?.color ?? card.baseColor;
+    const tags = event.effectiveView?.tags ?? card.baseTags;
+    return viewColor === color && tags.includes(SHA_TAG);
+  },
+  run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
+    const event = frame.event as PlayCardEvent;
+    if (event.type !== 'PLAY_CARD') return;
+    const targetSlug = state.challenge?.active ? JIU_SHA_SLUG : JUE_DOU_SLUG;
+    event.asSlug = targetSlug;
+    helpers.addLog({
+      type: 'skill',
+      actorId: event.playerId,
+      text: `颜良文丑【双雄】将此【杀】视同【${targetSlug === JIU_SHA_SLUG ? '酒杀' : '决斗'}】打出。`,
+      effectSource: SHUANGXIONG_SKILL_ID,
+    });
+  },
+};
+
 const SHUANGXIONG_UNLIMITED_DUEL_HOOK: EventHook = {
   id: 'hook:yanliangwenchou.shuangxiong:unlimited_duel',
   sourceId: SHUANGXIONG_SKILL_ID,
@@ -207,7 +240,7 @@ const SHUANGXIONG_SKILL: SkillPlugin = (() => {
       },
     },
     cardModifiers: [SHUANGXIONG_AS_CARD_MODIFIER],
-    hooks: [SHUANGXIONG_REVEAL_HOOK, SHUANGXIONG_UNLIMITED_DUEL_HOOK],
+    hooks: [SHUANGXIONG_REVEAL_HOOK, SHUANGXIONG_UNLIMITED_DUEL_HOOK, SHUANGXIONG_CONVERT_PLAY_HOOK],
   };
 })();
 

@@ -47,7 +47,9 @@ function findPlayer(state: EngineState, playerId: string | undefined): PlayerSta
 }
 
 function isDrawCausedByJiuSha(event: DrawCardsEvent): boolean {
-  return (event.cause as string) === JIU_SHA_CAUSE;
+  if ((event.cause as string) === JIU_SHA_CAUSE) return true;
+  if (event.cause === 'challenge_penalty' && event.sourceCardSlug === JIU_SHA_SLUG) return true;
+  return false;
 }
 
 /** The 不屈 markers already on this player's general card. */

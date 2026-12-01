@@ -127,7 +127,7 @@ describe('GUOJIA_GENERAL plugin contract', () => {
     const tianduHook = registry.hooks.find((hook) => hook.sourceId === 'guojia.tiandu');
     expect(tianduHook?.phase).toBe('AFTER');
     expect(tianduHook?.priority).toBe(25);
-    expect(tianduHook?.eventTypes).toEqual(['REVEAL_TOP_DECK']);
+    expect(tianduHook?.eventTypes).toEqual(['REVEAL_TOP_DECK', 'LIGHTNING_JUDGE']);
 
     const yijiHook = registry.hooks.find((hook) => hook.sourceId === 'guojia.yiji');
     expect(yijiHook?.phase).toBe('AFTER');

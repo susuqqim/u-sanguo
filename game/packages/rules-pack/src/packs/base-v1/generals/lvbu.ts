@@ -41,6 +41,7 @@ const wushuangPlayCardHook: EventHook = {
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     if (frame.event.type !== 'PLAY_CARD') return false;
     if (state.baseCard.card === null) return false;
+    if (state.baseCard.sourcePlayerId !== frame.event.playerId) return false;
     return helpers.hasActiveSkill(frame.event.playerId, WUSHUANG_SOURCE_ID);
   },
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {

@@ -637,6 +637,18 @@ function finishFrame(
   if (index < 0) return;
   state.stack.splice(index, 1);
 
+  // Propagate trick cancellation (e.g. 无懈可击) to parent PLAY_CARD frame so
+  // CHECK_WIN can inspect `lastTrickCanceled` accurately.
+  if (event.type === 'RESOLVE_TRICK' && frame.canceled) {
+    for (let i = state.stack.length - 1; i >= 0; i -= 1) {
+      const parent = state.stack[i]!;
+      if (parent.event.type === 'PLAY_CARD' && parent.event.playerId === event.sourcePlayerId) {
+        parent.locals.lastTrickCanceled = true;
+        break;
+      }
+    }
+  }
+
   const checkEmptyHandWin = (candidateId: PlayerId): void => {
     if (frame.locals.wushuangPenalized === true) return;
     const candidate = findPlayer(state, candidateId);
@@ -646,7 +658,7 @@ function finishFrame(
       candidatePlayerId: candidate.id,
       reason: 'empty_hand',
       lastPlayedCard: event.type === 'PLAY_CARD' ? event.cards[event.cards.length - 1] : undefined,
-      lastTrickCanceled: frame.canceled,
+      lastTrickCanceled: frame.canceled || frame.locals.lastTrickCanceled === true,
     });
   };
 
@@ -974,11 +986,20 @@ function handleRespondChallenge(
       const victimId =
         challenge.kind === 'duel' ? challenge.duelResponderId ?? promptPlayerId : promptPlayerId;
       if (challenge.penalty > 0) {
+        const sourceCardSlug =
+          challenge.kind === 'duel'
+            ? 'jue_dou'
+            : challenge.onlyWeijisifuAllowed
+              ? 'weijisifu'
+              : 'jiu_sha';
         helpers.pushEvent({
           type: 'DRAW_CARDS',
           playerId: victimId,
           count: challenge.penalty,
           cause: challenge.kind === 'duel' ? 'duel_penalty' : 'challenge_penalty',
+          sourcePlayerId: challenge.sourcePlayerId,
+          sourceCardSlug,
+          sourceCard: state.baseCard.card ?? undefined,
         });
       }
       if (challenge.kind === 'duel') {
@@ -1005,18 +1026,115 @@ function applyAction(
   // Anytime actions do not consume a prompt.
   if (action.type === 'DECLARE_WUSHUANG') {
     const result = applyDeclareWushuang(state, registry, action.playerId);
-    return result.ok ? { ok: true } : { ok: false, error: result.error ?? 'Cannot declare wushuang' };
+    if (!result.ok) return { ok: false, error: result.error ?? 'Cannot declare wushuang' };
+
+    // Synchronously dispatch PLAYER_WUSHUANG hooks (夏侯渊【神速】/吕蒙【博图】/张辽【突袭】)
+    // without disturbing any currently suspended turn prompt.
+    const declarer = findPlayer(state, action.playerId);
+    const reason: 'normal' | 'shensu' | 'botu' =
+      declarer && declarer.hand.length === 2 && playerHasActiveSkill(state, action.playerId, 'xiahouyuan.shensu')
+        ? 'shensu'
+        : declarer && declarer.hand.length > 1 && playerHasActiveSkill(state, action.playerId, 'lvmeng.botu')
+          ? 'botu'
+          : 'normal';
+    state.nextEventSeq += 1;
+    const frameId = `ev_${state.nextEventSeq}`;
+    const wushuangEvent: GameEvent = {
+      id: frameId,
+      type: 'PLAYER_WUSHUANG',
+      playerId: action.playerId,
+      reason,
+    };
+    const syntheticFrame: ResolutionFrame = {
+      frameId,
+      event: wushuangEvent,
+      phase: 'AFTER',
+      cursor: 3,
+      canceled: false,
+      locals: {},
+      resolvedTriggerIds: [],
+    };
+    for (const phase of ['BEFORE', 'AFTER'] as const) {
+      syntheticFrame.phase = phase;
+      for (const hook of registry.hooks) {
+        if (hook.phase !== phase) continue;
+        if (!hook.eventTypes.includes('PLAYER_WUSHUANG')) continue;
+        if (!hook.when(state, syntheticFrame, helpers)) continue;
+        hook.run(state, syntheticFrame, helpers);
+      }
+    }
+    return { ok: true };
   }
 
   if (action.type === 'CATCH_WUSHUANG') {
     const result = applyCatchWushuang(state, action.playerId, action.targetId);
     if (!result.ok) return { ok: false, error: result.error ?? 'Cannot catch wushuang' };
+
+    // Anytime catch must resolve its 2-card penalty (and any reactive hooks like
+    // 夏侯惇【刚烈】) immediately, even while another player's prompt is open.
+    const savedPrompt = state.pendingPrompt;
+    const savedContinuation = state.pendingContinuation;
+    const baseDepth = state.stack.length;
+    state.pendingPrompt = null;
+    state.pendingContinuation = null;
+
     helpers.pushEvent({
       type: 'DRAW_CARDS',
       playerId: action.targetId,
       count: result.penaltyCount,
       cause: 'wushuang_penalty',
+      sourcePlayerId: action.playerId,
     });
+
+    // Drain only the frames added by this catch so the underlying turn frame is untouched.
+    let subSteps = 0;
+    while (
+      state.phase === 'playing' &&
+      state.winner === null &&
+      state.pendingPrompt === null &&
+      state.stack.length > baseDepth
+    ) {
+      subSteps += 1;
+      if (subSteps > MAX_STACK_STEPS) throw new Error('Resolution stack overflow');
+      const frame = state.stack[state.stack.length - 1]!;
+      const phase = PHASES[frame.cursor];
+      if (phase === undefined) {
+        state.stack.pop();
+        continue;
+      }
+      frame.phase = phase;
+      const depthBefore = state.stack.length;
+      let interrupted = false;
+      for (const hook of registry.hooks) {
+        if (hook.phase !== phase) continue;
+        if (!hook.eventTypes.includes(frame.event.type)) continue;
+        if (frame.resolvedTriggerIds.includes(hook.id)) continue;
+        if (!hook.when(state, frame, helpers)) continue;
+        frame.resolvedTriggerIds.push(hook.id);
+        hook.run(state, frame, helpers);
+        if (state.pendingPrompt !== null || state.stack.length !== depthBefore || state.winner !== null) {
+          interrupted = true;
+          break;
+        }
+      }
+      if (interrupted) continue;
+      if (phase === 'APPLY') {
+        if (!frame.canceled) applyEvent(state, registry, frame, helpers);
+        if (state.pendingPrompt !== null || state.stack.length !== depthBefore || state.winner !== null) {
+          continue;
+        }
+      }
+      if (phase === 'CLEANUP') {
+        finishFrame(state, registry, frame, helpers);
+        continue;
+      }
+      frame.cursor += 1;
+    }
+
+    if (state.pendingPrompt === null && state.phase === 'playing' && state.winner === null) {
+      state.pendingPrompt = savedPrompt;
+      state.pendingContinuation = savedContinuation;
+    }
     return { ok: true };
   }
 

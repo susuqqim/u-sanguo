@@ -32,6 +32,8 @@ function playedCard(event: PlayCardEvent): CardInstance | undefined {
 
 /** The played face is 雷杀 either by printed slug or by an explicit 【闪】 alias. */
 function isQingguoPlay(event: PlayCardEvent): boolean {
+  // 排除【酒】+【雷杀】组合酒杀，避免把进攻酒杀误劫持为【闪】
+  if (event.asSlug === 'jiu_sha' || event.cardUids.length >= 2) return false;
   if (event.asSlug === 'shan' || event.asSlug === 'thunder_sha') return true;
   if (event.effectiveView?.slug === 'thunder_sha') return true;
   if (event.effectiveView?.asSlugs?.includes('thunder_sha')) return true;

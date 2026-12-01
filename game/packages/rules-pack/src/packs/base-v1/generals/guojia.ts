@@ -1,4 +1,4 @@
-import type { CardUid, ChooseCardsPrompt, ChooseTargetPrompt, PlayerId, RespondYesNoPrompt } from '@u3k/protocol';
+import type { CardInstance, CardUid, ChooseCardsPrompt, ChooseTargetPrompt, PlayerId, RespondYesNoPrompt } from '@u3k/protocol';
 import type {
   ContinuationHandler,
   EngineHelpers,
@@ -64,25 +64,38 @@ interface TianduApplyMeta {
  * AFTER hook on REVEAL_TOP_DECK: collect Guojia's hand cards whose effective
  * colour matches the revealed card(s). A wild reveal matches any hand card.
  */
+function revealedCardsForTiandu(frame: ResolutionFrame): CardInstance[] {
+  if (frame.event.type === 'REVEAL_TOP_DECK') {
+    return frame.event.revealedCards ?? [];
+  }
+  if (frame.event.type === 'LIGHTNING_JUDGE') {
+    const card = frame.locals.revealedCard as CardInstance | undefined;
+    return card ? [card] : [];
+  }
+  return [];
+}
+
 const TIANDU_REVEAL_HOOK: EventHook = {
   id: 'skill:guojia.tiandu:after-reveal',
   sourceId: TIANDU_SKILL_ID,
   phase: 'AFTER',
-  eventTypes: ['REVEAL_TOP_DECK'],
+  eventTypes: ['REVEAL_TOP_DECK', 'LIGHTNING_JUDGE'],
   priority: 25,
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = frame.event;
-    if (event.type !== 'REVEAL_TOP_DECK') return false;
+    if (event.type !== 'REVEAL_TOP_DECK' && event.type !== 'LIGHTNING_JUDGE') return false;
     if (frame.canceled) return false;
-    if (!event.revealedCards || event.revealedCards.length === 0) return false;
+    const revealed = revealedCardsForTiandu(frame);
+    if (revealed.length === 0) return false;
     if (!helpers.hasActiveSkill(event.playerId, TIANDU_SKILL_ID)) return false;
-    return tianduEligibleCardUids(state, event, helpers).length > 0;
+    return tianduEligibleCardUids(state, event.playerId, revealed, helpers).length > 0;
   },
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
     const event = frame.event;
-    if (event.type !== 'REVEAL_TOP_DECK') return;
+    if (event.type !== 'REVEAL_TOP_DECK' && event.type !== 'LIGHTNING_JUDGE') return;
 
-    const eligibleCardUids = tianduEligibleCardUids(state, event, helpers);
+    const revealed = revealedCardsForTiandu(frame);
+    const eligibleCardUids = tianduEligibleCardUids(state, event.playerId, revealed, helpers);
     if (eligibleCardUids.length === 0) return;
 
     const player = findPlayer(state, event.playerId);
@@ -113,13 +126,13 @@ const TIANDU_REVEAL_HOOK: EventHook = {
 
 function tianduEligibleCardUids(
   state: EngineState,
-  event: RevealTopDeckEvent,
+  playerId: PlayerId,
+  revealed: CardInstance[],
   helpers: EngineHelpers,
 ): CardUid[] {
-  const player = findPlayer(state, event.playerId);
+  const player = findPlayer(state, playerId);
   if (!player) return [];
 
-  const revealed = event.revealedCards ?? [];
   const hasWildReveal = revealed.some((card) => isWildColor(card.baseColor));
 
   if (hasWildReveal) return player.hand.map((card) => card.uid);

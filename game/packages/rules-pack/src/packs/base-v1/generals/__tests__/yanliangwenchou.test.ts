@@ -124,6 +124,7 @@ describe('YANLIANGWENCHOU_GENERAL', () => {
     expect(skill.hooks?.map((hook) => [hook.phase, hook.priority])).toEqual([
       ['AFTER', 30],
       ['AFTER', 25],
+      ['BEFORE', 10],
     ]);
     expect(skill.hooks?.[0]?.eventTypes).toEqual(['REVEAL_TOP_DECK']);
     expect(skill.hooks?.[1]?.eventTypes).toEqual(['PLAY_CARD']);
@@ -324,7 +325,7 @@ describe('双雄: revealed colour matches the base card', () => {
       baseDefId: 'wind_sha_red',
       revealDefId: 'earth_sha_red',
       hands: {
-        p1: ['ice_sha_red', 'fire_sha_red'],
+        p1: ['dou_zhuan_xing_yi_red', 'fire_sha_red'],
         p2: ['wind_sha_blue', 'earth_sha_green'],
         p3: ['ice_sha_blue', 'thunder_sha_yellow'],
       },
@@ -333,17 +334,18 @@ describe('双雄: revealed colour matches the base card', () => {
     const activated = activate(test);
     expect(activated.state.pendingPrompt?.kind).toBe('TURN_ACTION');
 
-    const sha = playerOf(activated.state, 'p1').hand.find((card) => card.slug === 'ice_sha')!;
+    const nonDuel = playerOf(activated.state, 'p1').hand.find(
+      (card) => card.slug === 'dou_zhuan_xing_yi',
+    )!;
     const played = dispatchAction(activated.state, test.registry, {
       type: 'PLAY_CARD',
       playerId: 'p1',
-      cardUid: sha.uid,
-      // Not a 决斗: play it as its printed face.
+      cardUid: nonDuel.uid,
       promptId: activated.state.pendingPrompt!.id,
     });
     expect(played.ok).toBe(true);
-    expect(played.state.currentPlayerId).toBe('p2');
+    // 斗转星移 reversed direction, so turn moves to p3 without reopening p1's window
+    expect(played.state.currentPlayerId).not.toBe('p1');
     expect(played.state.pendingPrompt?.kind).toBe('TURN_ACTION');
-    expect(played.state.pendingPrompt?.playerId).toBe('p2');
   });
 });

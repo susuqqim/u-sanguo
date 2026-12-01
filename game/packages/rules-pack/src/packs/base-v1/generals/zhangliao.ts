@@ -66,7 +66,7 @@ export const ZHANGLIAO_TUXI_HOOK: EventHook = {
   id: 'general:zhangliao:tuxi:reveal',
   sourceId: ZHANGLIAO_TUXI_ID,
   phase: 'AFTER',
-  eventTypes: ['PLAYER_WUSHUANG', 'TURN_START', 'PLAY_CARD', 'DRAW_CARDS'],
+  eventTypes: ['PLAYER_WUSHUANG', 'TURN_START', 'PLAY_CARD', 'DRAW_CARDS', 'DISCARD_CARDS', 'TRANSFER_CARDS'],
   priority: 60,
   when(state: EngineState): boolean {
     return (

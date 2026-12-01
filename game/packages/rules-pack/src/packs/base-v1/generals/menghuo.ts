@@ -204,6 +204,8 @@ const ZAIQI_SKILL: SkillPlugin = {
     },
     onActivate(state, action, helpers) {
       helpers.markLimitedSkillUsed(action.playerId, ZAIQI_SKILL_ID);
+      // 再起为出牌前限定技，弃牌结算后仍可正常出牌
+      state.turnState.extraPlaysAllowed += 1;
       helpers.addLog({
         type: 'skill',
         actorId: action.playerId,

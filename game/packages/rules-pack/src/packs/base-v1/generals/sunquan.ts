@@ -134,6 +134,8 @@ const ZHIHENG_SKILL: SkillPlugin = (() => {
         if (!player) return;
 
         helpers.markLimitedSkillUsed(playerId, ZHIHENG_SKILL_ID);
+        // 制衡是出牌阶段主动技，结算后仍保留本回合行动窗口
+        state.turnState.extraPlaysAllowed += 1;
 
         const requested = action.cardUids ?? [];
         const held = new Set(player.hand.map((card) => card.uid));

@@ -442,6 +442,9 @@ export const LIGHTNING_JUDGE_HOOK: EventHook = {
     const [revealed] = helpers.drawRawCards(1);
     if (!revealed) return;
 
+    // 供郭嘉【天妒】等监听展示牌堆顶的技能读取闪电判定牌
+    frame.locals.revealedCard = revealed;
+
     player.hasLightning = false;
     helpers.discardCard(revealed);
 
@@ -615,6 +618,16 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
 
     responder.hand.splice(cardIdx, 1);
     helpers.discardCard(card);
+    if (responder.hand.length === 1 && !responder.wushuangDeclared) {
+      responder.wushuangVulnerable = true;
+    } else if (responder.hand.length === 0 && !responder.hasLeftGame) {
+      helpers.pushEvent({
+        type: 'CHECK_WIN',
+        candidatePlayerId: responder.id,
+        reason: 'empty_hand',
+        lastPlayedCard: card,
+      });
+    }
 
     const nextCount = wuxieCount + 1;
     event.wuxieCount = nextCount;
@@ -842,6 +855,16 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
 
       player.hand.splice(cardIdx, 1);
       helpers.discardCard(card);
+      if (player.hand.length === 1 && !player.wushuangDeclared) {
+        player.wushuangVulnerable = true;
+      } else if (player.hand.length === 0 && !player.hasLeftGame) {
+        helpers.pushEvent({
+          type: 'CHECK_WIN',
+          candidatePlayerId: player.id,
+          reason: 'empty_hand',
+          lastPlayedCard: card,
+        });
+      }
       return;
     }
 

@@ -1090,7 +1090,7 @@ describe('南蛮入侵', () => {
     const blueSha = createCardInstance('wind_sha_blue');
     const card = createCardInstance('nanmanruqin_wild');
 
-    const answered = createHarness({ hands: { p2: [redSha] } });
+    const answered = createHarness({ hands: { p2: [redSha, blueSha] } });
     resolveTrick(answered, wild('nanmanruqin'), {
       trickSlug: 'nanmanruqin',
       trickCard: card,

@@ -142,7 +142,7 @@ function createQueryHelpers(state: EngineState, registry: EngineRegistry): Engin
         .filter((p) => !p.hasLeftGame)
         .sort((a, b) => a.seatIndex - b.seatIndex);
       if (active.length === 0) return fromPlayerId;
-      const dir = state.direction === 'cw' ? 1 : -1;
+      const dir = state.direction === 'ccw' ? 1 : -1;
       const found = active.findIndex((p) => p.id === fromPlayerId);
       let pos = found < 0 ? 0 : found;
       for (let i = 0; i < steps; i += 1) {
@@ -223,9 +223,14 @@ export function queryCanPlayCard(
         viewHasSlug(view, 'weijisifu') ||
         viewHasSlug(view, 'shan');
     }
-  } else if (viewHasSlug(view, 'shan')) {
+  } else if (view.slug === 'shan') {
     // 闪 can only be actively played on a normal turn when the base card calls for 杀.
     allowed = Boolean(state.baseCard.card?.baseTags.includes('sha'));
+  } else if (view.asSlugs.includes('shan')) {
+    // 技能将其他牌视同【闪】（如甄姬【倾国】雷杀）：普通回合既可按【闪】出，也可按原牌同色/同内容出。
+    allowed =
+      Boolean(state.baseCard.card?.baseTags.includes('sha')) ||
+      queryMatchesBaseCard(state, view);
   } else {
     allowed = queryMatchesBaseCard(state, view);
   }
@@ -321,7 +326,7 @@ export function queryPlayableCombos(
   if (
     state.challenge?.active &&
     !state.challenge.onlyWeijisifuAllowed &&
-    state.challenge.lastCardSlug === 'jiu_sha' &&
+    (state.challenge.kind === 'jiusha_chain' || state.challenge.lastCardSlug === 'jiu_sha') &&
     baseColor &&
     playerHasActiveSkill(state, playerId, 'gaoshun.xianzhen')
   ) {
