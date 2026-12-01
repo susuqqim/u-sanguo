@@ -3,9 +3,9 @@ import type {
   CardColor,
   Faction,
   GeneralInfo,
-  IdentityRole,
   PlayerPublicView,
 } from '@u3k/protocol';
+import { IdentityBadge } from './IdentityBadge';
 
 export interface SeatRingProps {
   players: PlayerPublicView[];
@@ -32,13 +32,6 @@ const CARD_COLOR_DOTS: Record<CardColor, string> = {
   blue: 'bg-sky-500',
   green: 'bg-emerald-500',
   wild: 'bg-fuchsia-500',
-};
-
-const IDENTITY_META: Record<IdentityRole, { label: string; className: string }> = {
-  zhugong: { label: '主公', className: 'bg-amber-500 text-slate-950' },
-  zhongchen: { label: '忠臣', className: 'bg-rose-600 text-rose-50' },
-  neijian: { label: '内奸', className: 'bg-violet-600 text-violet-50' },
-  fanzei: { label: '反贼', className: 'bg-slate-600 text-slate-100' },
 };
 
 function cx(...values: Array<string | false | null | undefined>): string {
@@ -70,8 +63,7 @@ function SeatCard({
 }: SeatCardProps) {
   const general = player.general;
   const factionStyle = general ? FACTION_STYLES[general.faction] : null;
-  const identityMeta =
-    player.identityRevealed && player.identity ? IDENTITY_META[player.identity] : null;
+  const showIdentityBadge = Boolean(player.identity || player.identityRevealed);
 
   const markerEntries = Object.entries(player.markers).filter(([, cards]) => cards.length > 0);
   const markerCount = markerEntries.reduce((total, [, cards]) => total + cards.length, 0);
@@ -167,10 +159,13 @@ function SeatCard({
                 离线
               </span>
             )}
-            {identityMeta && (
-              <span className={cx('rounded px-1 py-px text-[9px] font-bold', identityMeta.className)}>
-                {identityMeta.label}
-              </span>
+            {showIdentityBadge && (
+              <IdentityBadge
+                identity={player.identity}
+                revealed={player.identityRevealed}
+                isSelf={false}
+                size="sm"
+              />
             )}
           </div>
           <div className="mt-0.5 truncate text-[10px] text-slate-400" title={player.name}>

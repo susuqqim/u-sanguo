@@ -178,4 +178,84 @@ describe('AI self-play fuzz: 64 full 4-bot matches across all 32 generals', () =
     },
     180_000,
   );
+
+  it(
+    'runs 16 seeded 4-bot identity_team matches across generals with zero crashes and zero illegal actions',
+    () => {
+      const registry = createRegistry();
+      const allSlugs = BASE_GENERALS.map((g) => g.info.slug);
+      const illegalActions: IllegalActionRecord[] = [];
+      let finishedCount = 0;
+      let stalledNoPrompt = 0;
+
+      for (let i = 0; i < 16; i += 1) {
+        const generals = pickFourGenerals(i, allSlugs);
+        const seed = 7000 + i * 29;
+        let state = createMatchState(registry, {
+          matchId: `ai-identity-fuzz-${seed}`,
+          seed,
+          mode: 'identity_team',
+          players: PLAYER_IDS.map((id, idx) => ({
+            id,
+            name: `Bot ${idx + 1}`,
+            isBot: true,
+            generalSlug: generals[idx],
+          })),
+        });
+
+        let steps = 0;
+        while (state.phase === 'playing' && state.winner === null && steps < 1800) {
+          const waitingPlayerId = state.pendingPrompt?.playerId ?? null;
+          if (!waitingPlayerId) {
+            stalledNoPrompt += 1;
+            break;
+          }
+          const view = projectStateForPlayer(state, waitingPlayerId);
+          const action = chooseBotAction(view, waitingPlayerId, 'hard');
+          if (!action) {
+            illegalActions.push({
+              seed,
+              generals,
+              step: steps,
+              promptKind: view.pendingPrompt?.kind ?? null,
+              action: null,
+              error: 'chooseBotAction returned null in identity_team mode',
+            });
+            break;
+          }
+          const result = dispatchAction(state, registry, action);
+          steps += 1;
+          if (!result.ok) {
+            illegalActions.push({
+              seed,
+              generals,
+              step: steps,
+              promptKind: view.pendingPrompt?.kind ?? null,
+              action,
+              error: result.error ?? 'unknown dispatch error',
+            });
+            break;
+          }
+          state = result.state;
+        }
+        if (state.phase === 'finished' && state.winner !== null) {
+          finishedCount += 1;
+        }
+      }
+
+      console.log(
+        '[ai identity_team fuzz] summary:',
+        JSON.stringify({
+          games: 16,
+          finished: finishedCount,
+          stalledNoPrompt,
+          illegalActions: illegalActions.length,
+        }),
+      );
+      expect(stalledNoPrompt).toBe(0);
+      expect(illegalActions).toEqual([]);
+      expect(finishedCount).toBeGreaterThanOrEqual(13);
+    },
+    180_000,
+  );
 });

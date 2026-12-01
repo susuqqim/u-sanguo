@@ -54,6 +54,7 @@ import { ActionLog } from '../components/ActionLog';
 import { ScenarioBuilder, type ScenarioConfig } from '../components/ScenarioBuilder';
 import InteractionMatrixView from '../components/InteractionMatrixView';
 import PolicyConfigPanel, { type PolicyPresetId } from '../components/PolicyConfigPanel';
+import { RulePackExporter } from '../components/RulePackExporter';
 import { getAssetBaseUrl, getGeneralPortraitUrl } from '../lib/assetUrl';
 import { useGameStore } from '../stores/gameStore';
 
@@ -751,44 +752,7 @@ export function SandboxPage() {
                     </section>
 
                     <section>
-                      <h3 className="text-xs font-semibold text-amber-100">Overlay JSON（导出 / 粘贴导入）</h3>
-                      <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
-                        导出后发给联机房主即可在正式对局中加载同一套规则覆盖层。
-                      </p>
-                      <textarea
-                        value={overlayText}
-                        onChange={(event) => setOverlayText(event.target.value)}
-                        rows={12}
-                        spellCheck={false}
-                        aria-label="Overlay JSON"
-                        className="mt-1 w-full resize-y rounded-lg border border-slate-700 bg-slate-950/90 p-2 font-mono text-[10px] leading-relaxed text-emerald-100 outline-none focus:border-amber-400/60"
-                      />
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        <button
-                          type="button"
-                          onClick={handleExportOverlay}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1 text-[10px] text-slate-200 hover:border-amber-400/60 hover:text-amber-200"
-                        >
-                          <Download className="h-3 w-3" aria-hidden="true" />
-                          导出当前 Overlay
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyOverlay()}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1 text-[10px] text-slate-200 hover:border-amber-400/60 hover:text-amber-200"
-                        >
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          一键复制
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleImportOverlay}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-200 hover:bg-emerald-500/20"
-                        >
-                          <Upload className="h-3 w-3" aria-hidden="true" />
-                          导入并生效
-                        </button>
-                      </div>
+                      <RulePackExporter />
                     </section>
                   </div>
                 )}

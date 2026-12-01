@@ -28,4 +28,5 @@ export {
   LIGHTNING_JUDGE_HOOK,
 } from './packs/base-v1/cards/wild-cards.js';
 export { UNO_MODE_PLUGIN } from './packs/base-v1/modes/uno-mode.js';
+export { IDENTITY_TEAM_MODE_PLUGIN } from './packs/base-v1/modes/identity-team-mode.js';
 export { BASE_GENERALS, BASE_U3K_RULE_PACK } from './packs/base-v1/pack.js';

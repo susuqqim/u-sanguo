@@ -35,6 +35,7 @@ import type {
 } from '@u3k/protocol';
 import { GENERAL_MAP, POLICY_PRESETS } from '@u3k/rules-pack';
 import PolicyConfigPanel, { type PolicyPresetId } from '../components/PolicyConfigPanel';
+import { RulePackExporter } from '../components/RulePackExporter';
 import { getGeneralCardUrl, getGeneralPortraitUrl } from '../lib/assetUrl';
 import { useGameStore, type ConnectionStatus } from '../stores/gameStore';
 
@@ -939,13 +940,31 @@ export function LobbyPage() {
                   </button>
 
                   {policyOpen && (
-                    <div className="border-t border-amber-900/30 p-3 sm:p-4">
+                    <div className="space-y-4 border-t border-amber-900/30 p-3 sm:p-4">
                       <PolicyConfigPanel
                         policy={room.config.policy}
                         readOnly={!isHost}
                         onChange={isHost ? handlePolicyPatch : () => undefined}
                         onApplyPreset={isHost ? handleApplyPreset : undefined}
                       />
+                      {isHost && (
+                        <RulePackExporter
+                          onApplyOverlay={(ov) =>
+                            updateRoomConfig({
+                              customOverlayJson: JSON.stringify(ov),
+                              ...(ov.policyOverrides
+                                ? {
+                                    policy: {
+                                      ...room.config.policy,
+                                      ...ov.policyOverrides,
+                                      presetName: ov.policyOverrides.presetName ?? 'custom',
+                                    },
+                                  }
+                                : {}),
+                            })
+                          }
+                        />
+                      )}
                     </div>
                   )}
                 </section>

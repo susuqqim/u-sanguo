@@ -12,7 +12,6 @@ import {
   ScrollText,
   Sparkles,
   Swords,
-  Trophy,
   X,
   Zap,
 } from 'lucide-react';
@@ -29,6 +28,8 @@ import { BaseCardArea } from '../components/BaseCardArea';
 import { CardHand } from '../components/CardHand';
 import { ResponseModal } from '../components/ResponseModal';
 import { ActionLog } from '../components/ActionLog';
+import { VictoryBanner } from '../components/VictoryBanner';
+import { SoundToggleButton, TableAnimations } from '../components/TableAnimations';
 import { useGameStore } from '../stores/gameStore';
 import { getAssetBaseUrl } from '../lib/assetUrl';
 
@@ -384,93 +385,6 @@ function GeneralModal({
 }
 
 // ---------------------------------------------------------------------------
-// Winner overlay
-// ---------------------------------------------------------------------------
-
-function WinnerOverlay({
-  state,
-  onLeave,
-  onOpenLog,
-}: {
-  state: MaskedStateView;
-  onLeave: () => void;
-  onOpenLog: () => void;
-}) {
-  const winner = state.winner;
-  if (!winner) return null;
-
-  const names = winner.winnerIds
-    .map((id) => state.players.find((player) => player.id === id)?.general?.nameCn
-      ?? state.players.find((player) => player.id === id)?.name
-      ?? id)
-    .filter((name): name is string => typeof name === 'string' && name.length > 0);
-
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="对局结算"
-    >
-      <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm" />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-b from-amber-950/70 via-slate-900 to-slate-950 shadow-[0_0_80px_rgba(251,191,36,0.25)]"
-      >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.35),transparent_70%)]" />
-
-        <div className="relative px-6 py-7 text-center">
-          <div className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/60 bg-amber-400/15 shadow-[0_0_32px_rgba(251,191,36,0.5)]">
-            <Trophy className="h-8 w-8 text-amber-300" aria-hidden="true" />
-          </div>
-
-          <p className="text-[11px] tracking-[0.4em] text-amber-300/80">对局结束</p>
-          <h2 className="mt-1 text-3xl font-black tracking-widest text-amber-100">
-            {names.length > 0 ? names.join(' · ') : '胜者'}
-          </h2>
-
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="rounded-full bg-amber-400/15 px-3 py-1 text-[11px] font-semibold text-amber-200 ring-1 ring-inset ring-amber-400/30">
-              {modeLabelOf(state.mode)}
-            </span>
-            {winner.winningCamp && (
-              <span className="rounded-full bg-rose-500/15 px-3 py-1 text-[11px] font-semibold text-rose-200 ring-1 ring-inset ring-rose-400/30">
-                {CAMP_LABELS[winner.winningCamp] ?? winner.winningCamp}
-              </span>
-            )}
-          </div>
-
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-slate-300">
-            {winner.reason}
-          </p>
-
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={onLeave}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/30 transition hover:from-amber-300 hover:to-amber-400 active:scale-[0.98]"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              返回大厅
-            </button>
-            <button
-              type="button"
-              onClick={onOpenLog}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800/70 px-5 py-2.5 text-sm text-slate-200 transition hover:border-amber-300/50 hover:text-amber-100"
-            >
-              <ScrollText className="h-4 w-4" aria-hidden="true" />
-              查看战报
-            </button>
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Table page
 // ---------------------------------------------------------------------------
 
@@ -710,6 +624,8 @@ export function TablePage(props: TablePageProps = {}) {
             </span>
           </button>
 
+          <SoundToggleButton />
+
           <button
             type="button"
             onClick={handleEnterSandbox}
@@ -868,7 +784,9 @@ export function TablePage(props: TablePageProps = {}) {
         )}
       </AnimatePresence>
 
-      <WinnerOverlay state={state} onLeave={handleLeave} onOpenLog={() => setLogOpen(true)} />
+      <TableAnimations actionLog={state.recentLogs} winner={state.winner} />
+
+      <VictoryBanner winner={state.winner} players={players} onReturnLobby={handleLeave} />
     </div>
   );
 }
