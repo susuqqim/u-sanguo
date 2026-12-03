@@ -1,7 +1,259 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    --font-serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif;
+  }
+
+  /* =========================================================================
+   * Tabletop Skin 1 (Default): 实木桌沿 + 浅米亚麻桌布 + 自然光
+   * ========================================================================= */
+  :root,
+  [data-table-skin="linen"] {
+    --u3k-room-bg: radial-gradient(ellipse 85% 75% at 50% 42%, #d8ccb8 0%, #bfb097 58%, #9d8b70 100%);
+    --u3k-rail-bg: linear-gradient(180deg, #986b42 0%, #754d2b 48%, #57361b 82%, #3f2410 100%);
+    --u3k-rail-shadow:
+      inset 0 2px 3px rgba(255, 240, 214, 0.42),
+      inset 0 -8px 16px rgba(32, 16, 4, 0.55),
+      0 28px 60px rgba(48, 30, 12, 0.36);
+    --u3k-surface-bg:
+      radial-gradient(ellipse 74% 66% at 50% 42%, #faf4e8 0%, #efe5d3 54%, #dfd0b6 100%);
+    --u3k-surface-grain:
+      repeating-linear-gradient(0deg, rgba(118, 90, 56, 0.032) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(118, 90, 56, 0.028) 0 1px, transparent 1px 4px);
+    --u3k-surface-shadow:
+      inset 0 0 0 2px rgba(138, 98, 58, 0.24),
+      inset 0 12px 32px rgba(88, 60, 28, 0.22),
+      inset 0 -10px 26px rgba(88, 60, 28, 0.14);
+    --u3k-stitch-color: rgba(136, 98, 58, 0.3);
+    --u3k-ink-primary: #291e14;
+    --u3k-ink-secondary: #5c4630;
+    --u3k-ink-muted: #7c654c;
+    --u3k-plaque-bg: rgba(252, 247, 238, 0.92);
+    --u3k-plaque-bg-strong: rgba(250, 243, 230, 0.97);
+    --u3k-plaque-border: rgba(138, 98, 58, 0.38);
+    --u3k-plaque-shadow: 0 8px 22px rgba(64, 42, 18, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --u3k-tray-bg: linear-gradient(180deg, rgba(252, 246, 235, 0.95) 0%, rgba(240, 228, 206, 0.96) 100%);
+    --u3k-tray-border: rgba(138, 96, 54, 0.48);
+    --u3k-tray-shadow: 0 16px 36px rgba(56, 36, 14, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --u3k-card-shadow: drop-shadow(0 7px 10px rgba(64, 42, 18, 0.34));
+    --u3k-card-shadow-lift: drop-shadow(0 20px 24px rgba(52, 32, 12, 0.44));
+    --u3k-deck-edge-a: #e8dec9;
+    --u3k-deck-edge-b: #d2c5aa;
+    --u3k-accent-bg: linear-gradient(180deg, #b83d2e 0%, #8f261b 100%);
+    --u3k-accent-border: #d86e5c;
+    --u3k-accent-text: #fff9f2;
+    --u3k-wood-btn-bg: linear-gradient(180deg, #8b5d34 0%, #633e1f 100%);
+    --u3k-wood-btn-text: #fdf4e5;
+    --u3k-wood-btn-border: rgba(220, 178, 120, 0.5);
+  }
+
+  /* =========================================================================
+   * Tabletop Skin 2: 整张胡桃实木桌 + 暖黄顶灯
+   * ========================================================================= */
+  [data-table-skin="wood"] {
+    --u3k-room-bg: radial-gradient(ellipse 85% 75% at 50% 42%, #24140b 0%, #140b06 62%, #0a0503 100%);
+    --u3k-rail-bg: linear-gradient(180deg, #3c2212 0%, #241309 55%, #160a04 100%);
+    --u3k-rail-shadow:
+      inset 0 2px 3px rgba(255, 214, 162, 0.22),
+      inset 0 -10px 20px rgba(0, 0, 0, 0.8),
+      0 32px 68px rgba(0, 0, 0, 0.78);
+    --u3k-surface-bg:
+      radial-gradient(ellipse 68% 60% at 50% 42%, rgba(132, 82, 46, 0.92) 0%, rgba(82, 47, 25, 0.98) 54%, rgba(44, 24, 12, 1) 100%);
+    --u3k-surface-grain:
+      repeating-linear-gradient(92deg, rgba(255, 214, 160, 0.042) 0 2px, rgba(0, 0, 0, 0.095) 2px 15px, transparent 15px 34px),
+      repeating-linear-gradient(88deg, rgba(255, 200, 140, 0.025) 0 1px, transparent 1px 11px);
+    --u3k-surface-shadow:
+      inset 0 0 0 1.5px rgba(236, 192, 128, 0.24),
+      inset 0 14px 40px rgba(0, 0, 0, 0.65),
+      inset 0 -12px 30px rgba(0, 0, 0, 0.55);
+    --u3k-stitch-color: rgba(238, 194, 130, 0.2);
+    --u3k-ink-primary: #faf0de;
+    --u3k-ink-secondary: #dec7a4;
+    --u3k-ink-muted: #b69874;
+    --u3k-plaque-bg: rgba(28, 16, 9, 0.86);
+    --u3k-plaque-bg-strong: rgba(34, 20, 11, 0.95);
+    --u3k-plaque-border: rgba(226, 178, 112, 0.4);
+    --u3k-plaque-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 176, 0.14);
+    --u3k-tray-bg: linear-gradient(180deg, rgba(44, 26, 15, 0.95) 0%, rgba(25, 14, 8, 0.97) 100%);
+    --u3k-tray-border: rgba(226, 178, 112, 0.5);
+    --u3k-tray-shadow: 0 20px 44px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 224, 176, 0.18);
+    --u3k-card-shadow: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.58));
+    --u3k-card-shadow-lift: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.72));
+    --u3k-deck-edge-a: #dfd5be;
+    --u3k-deck-edge-b: #bfb399;
+    --u3k-accent-bg: linear-gradient(180deg, #d8a34c 0%, #9f6a20 100%);
+    --u3k-accent-border: #f5d38e;
+    --u3k-accent-text: #1c1005;
+    --u3k-wood-btn-bg: linear-gradient(180deg, #5d381d 0%, #3d2310 100%);
+    --u3k-wood-btn-text: #f8e8cd;
+    --u3k-wood-btn-border: rgba(232, 184, 116, 0.45);
+  }
+
   body {
-    font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    background: var(--u3k-room-bg);
+    color: var(--u3k-ink-primary);
+    overflow-x: hidden;
+  }
+}
+
+/* ===========================================================================
+ * Reusable Physical Tabletop Primitives
+ * =========================================================================== */
+
+.u3k-serif {
+  font-family: var(--font-serif);
+}
+
+.u3k-room {
+  background: var(--u3k-room-bg);
+  color: var(--u3k-ink-primary);
+}
+
+.u3k-camera {
+  perspective: 1450px;
+  perspective-origin: 50% 40%;
+}
+
+.u3k-table-plane {
+  transform: rotateX(19deg) scale(1.015);
+  transform-style: preserve-3d;
+}
+
+.u3k-table-rail {
+  background: var(--u3k-rail-bg);
+  box-shadow: var(--u3k-rail-shadow);
+}
+
+.u3k-table-surface {
+  background: var(--u3k-surface-bg);
+  box-shadow: var(--u3k-surface-shadow);
+}
+
+.u3k-table-grain {
+  background-image: var(--u3k-surface-grain);
+}
+
+.u3k-stitch-frame {
+  border: 1.5px dashed var(--u3k-stitch-color);
+}
+
+.u3k-plaque {
+  background: var(--u3k-plaque-bg);
+  border: 1px solid var(--u3k-plaque-border);
+  box-shadow: var(--u3k-plaque-shadow);
+  color: var(--u3k-ink-primary);
+}
+
+.u3k-plaque-strong {
+  background: var(--u3k-plaque-bg-strong);
+  border: 1px solid var(--u3k-plaque-border);
+  box-shadow: var(--u3k-plaque-shadow);
+  color: var(--u3k-ink-primary);
+}
+
+.u3k-tray {
+  background: var(--u3k-tray-bg);
+  border: 1.5px solid var(--u3k-tray-border);
+  box-shadow: var(--u3k-tray-shadow);
+  color: var(--u3k-ink-primary);
+}
+
+.u3k-btn-accent {
+  background: var(--u3k-accent-bg);
+  border: 1px solid var(--u3k-accent-border);
+  color: var(--u3k-accent-text);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.u3k-btn-wood {
+  background: var(--u3k-wood-btn-bg);
+  border: 1px solid var(--u3k-wood-btn-border);
+  color: var(--u3k-wood-btn-text);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 232, 194, 0.16);
+}
+
+.u3k-phys-card {
+  filter: var(--u3k-card-shadow);
+  transition: transform 220ms cubic-bezier(0.18, 0.88, 0.24, 1), filter 220ms ease;
+}
+
+.u3k-phys-card-lift {
+  filter: var(--u3k-card-shadow-lift);
+}
+
+/* True 3D card flip for 翻面 / 选将翻牌 */
+.u3k-flip-scene {
+  perspective: 900px;
+}
+
+.u3k-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.22, 0.88, 0.3, 1);
+}
+
+.u3k-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.u3k-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.u3k-flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes u3k-compass-ccw {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(-360deg); }
+}
+
+@keyframes u3k-compass-cw {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes u3k-target-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.78), 0 0 24px rgba(234, 179, 8, 0.35); }
+  50%      { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.96), 0 0 38px rgba(245, 158, 11, 0.62); }
+}
+
+@keyframes u3k-seal-stamp {
+  0%   { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+  55%  { opacity: 1; transform: scale(0.95) rotate(-5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+
+.u3k-compass-ccw {
+  animation: u3k-compass-ccw 28s linear infinite;
+}
+
+.u3k-compass-cw {
+  animation: u3k-compass-cw 28s linear infinite;
+}
+
+.u3k-target-pulse {
+  animation: u3k-target-pulse 1.5s ease-in-out infinite;
+}
+
+.u3k-seal-stamp {
+  animation: u3k-seal-stamp 260ms cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u3k-compass-ccw,
+  .u3k-compass-cw,
+  .u3k-target-pulse,
+  .u3k-seal-stamp {
+    animation: none !important;
   }
 }

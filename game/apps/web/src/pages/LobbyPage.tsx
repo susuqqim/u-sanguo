@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bot,
   Check,
-  ChevronDown,
-  ChevronUp,
   Copy,
   Crown,
   DoorOpen,
@@ -12,46 +11,47 @@ import {
   Play,
   Plus,
   RefreshCw,
-  ScrollText,
   Server,
+  Settings2,
   Sparkles,
   Swords,
   Trash2,
   User,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import type {
   Faction,
   GameModeId,
   GeneralInfo,
   GeneralSlug,
-  PlayerId,
   RulePolicy,
-  RoomConfig,
-  RoomSeat,
   RoomSnapshot,
   SkillMeta,
 } from '@u3k/protocol';
-import { GENERAL_MAP, POLICY_PRESETS } from '@u3k/rules-pack';
+import {
+  CARD_BACK_ASSET,
+  GENERAL_MAP,
+  POLICY_PRESETS,
+  createCardInstance,
+} from '@u3k/rules-pack';
 import PolicyConfigPanel, { type PolicyPresetId } from '../components/PolicyConfigPanel';
 import { RulePackExporter } from '../components/RulePackExporter';
-import { getGeneralCardUrl, getGeneralPortraitUrl } from '../lib/assetUrl';
+import { TableSkinToggle } from '../components/TableSkinToggle';
+import { SoundToggleButton } from '../components/TableAnimations';
+import { getAssetBaseUrl, getGeneralCardUrl } from '../lib/assetUrl';
+import { playSoundFx } from '../lib/soundFx';
 import { useGameStore, type ConnectionStatus } from '../stores/gameStore';
 
 const NICKNAME_KEY = 'u3k:lobby:nickname';
 const SERVER_URL_KEY = 'u3k:lobby:serverUrl';
-const ROOM_POLL_INTERVAL_MS = 12_000;
-const CLIPBOARD_RESET_MS = 1_800;
+const ROOM_POLL_INTERVAL_MS = 10_000;
 const PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 
-// ---------------------------------------------------------------------------
-// Static metadata
-// ---------------------------------------------------------------------------
-
 const CREATE_MODES: Array<{ id: GameModeId; label: string; hint: string }> = [
-  { id: 'uno', label: 'UNO 模式', hint: '出完手牌即胜' },
-  { id: 'identity_team', label: '身份组队', hint: '主忠内反阵营对抗' },
+  { id: 'uno', label: 'UNO 模式', hint: '出完手牌即胜，节奏爽快' },
+  { id: 'identity_team', label: '身份组队', hint: '主忠内反两大阵营对抗（4–8人）' },
 ];
 
 const MODE_LABELS: Record<string, string> = {
@@ -59,94 +59,44 @@ const MODE_LABELS: Record<string, string> = {
   identity_team: '身份组队',
 };
 
-const CONNECTION_META: Record<
-  ConnectionStatus,
-  { label: string; dot: string; text: string; shell: string }
-> = {
-  idle: {
-    label: '未连接',
-    dot: 'bg-stone-500',
-    text: 'text-stone-400',
-    shell: 'border-stone-700/70 bg-stone-900/60',
-  },
-  connecting: {
-    label: '连接中',
-    dot: 'bg-amber-400 animate-pulse',
-    text: 'text-amber-300',
-    shell: 'border-amber-700/50 bg-amber-500/10',
-  },
-  connected: {
-    label: '已连接',
-    dot: 'bg-emerald-400 shadow-[0_0_10px_2px_rgba(52,211,153,0.55)]',
-    text: 'text-emerald-300',
-    shell: 'border-emerald-700/40 bg-emerald-500/10',
-  },
-  reconnecting: {
-    label: '重连中',
-    dot: 'bg-amber-400 animate-pulse',
-    text: 'text-amber-300',
-    shell: 'border-amber-700/50 bg-amber-500/10',
-  },
-  disconnected: {
-    label: '已断开',
-    dot: 'bg-rose-500',
-    text: 'text-rose-300',
-    shell: 'border-rose-800/50 bg-rose-950/30',
-  },
+const CONNECTION_META: Record<ConnectionStatus, { label: string; dot: string }> = {
+  idle: { label: '未连接', dot: 'bg-stone-400' },
+  connecting: { label: '连接中…', dot: 'bg-amber-500 animate-pulse' },
+  connected: { label: '已联机', dot: 'bg-emerald-500' },
+  reconnecting: { label: '重连中…', dot: 'bg-amber-500 animate-pulse' },
+  disconnected: { label: '已断开', dot: 'bg-rose-600' },
 };
 
-const ROOM_STATUS_META: Record<
-  RoomSnapshot['status'],
-  { label: string; dot: string; className: string }
-> = {
-  lobby: {
-    label: '等待中',
-    dot: 'bg-amber-400',
-    className: 'border-amber-600/40 bg-amber-500/10 text-amber-300',
-  },
-  selecting_general: {
-    label: '选将中',
-    dot: 'bg-sky-400',
-    className: 'border-sky-600/40 bg-sky-500/10 text-sky-300',
-  },
-  playing: {
-    label: '对局中',
-    dot: 'bg-emerald-400',
-    className: 'border-emerald-600/40 bg-emerald-500/10 text-emerald-300',
-  },
-  finished: {
-    label: '已结束',
-    dot: 'bg-stone-500',
-    className: 'border-stone-700 bg-stone-900/70 text-stone-400',
-  },
+const FACTION_SEAL: Record<Faction, { bg: string; text: string }> = {
+  wei: { bg: '#1e4f8a', text: '#eff6ff' },
+  shu: { bg: '#a3262a', text: '#fef2f2' },
+  wu: { bg: '#1b6d46', text: '#f0fdf4' },
+  qun: { bg: '#8a6220', text: '#fffbeb' },
 };
 
-const FACTION_META: Record<Faction, { badge: string; border: string }> = {
-  wei: { badge: 'bg-sky-600/90 text-sky-50', border: 'border-sky-500/50' },
-  shu: { badge: 'bg-rose-600/90 text-rose-50', border: 'border-rose-500/50' },
-  wu: { badge: 'bg-emerald-600/90 text-emerald-50', border: 'border-emerald-500/50' },
-  qun: { badge: 'bg-amber-500/90 text-slate-950', border: 'border-amber-500/50' },
+const SKILL_TYPE_LABELS: Record<SkillMeta['type'], string> = {
+  normal: '普通技',
+  limited: '限定技',
+  locked: '锁定技',
 };
 
-const SKILL_TYPE_META: Record<SkillMeta['type'], { label: string; className: string }> = {
-  normal: { label: '普通技', className: 'border-sky-500/40 bg-sky-500/10 text-sky-300' },
-  limited: { label: '限定技', className: 'border-rose-500/40 bg-rose-500/10 text-rose-300' },
-  locked: { label: '锁定技', className: 'border-amber-500/40 bg-amber-500/10 text-amber-300' },
-};
+const SHOWCASE_GENERALS: GeneralSlug[] = ['zhaoyun', 'daqiao', 'caocao', 'lvbu'];
+const SHOWCASE_HAND_CARDS = [
+  createCardInstance('jiu_sha_red'),
+  createCardInstance('shan_wild'),
+  createCardInstance('tao_green'),
+  createCardInstance('weijisifu_wild'),
+  createCardInstance('shandian_wild'),
+];
 
-const PRIMARY_BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-amber-600 px-5 py-2.5 text-sm font-bold text-stone-950 shadow-lg shadow-amber-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100';
-const GHOST_BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-xl border border-stone-700/80 bg-stone-900/60 px-4 py-2 text-sm text-stone-300 transition hover:border-amber-700/60 hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-stone-700/80 disabled:hover:text-stone-300';
-const INPUT_BASE =
-  'w-full rounded-xl border border-stone-700/80 bg-stone-950/70 px-3.5 py-2.5 text-sm text-amber-50 outline-none transition placeholder:text-stone-600 focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/15';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function cx(...values: Array<string | false | null | undefined>): string {
-  return values.filter(Boolean).join(' ');
+interface RoomListEntry {
+  roomId: string;
+  code: string;
+  status: RoomSnapshot['status'];
+  mode: GameModeId;
+  maxPlayers: number;
+  playerCount: number;
+  hostName?: string;
 }
 
 function readStored(key: string): string | null {
@@ -163,12 +113,13 @@ function writeStored(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // Storage may be unavailable (private mode); configuration still works in-memory.
+    // Non-fatal.
   }
 }
 
-function modeLabel(mode: GameModeId): string {
-  return MODE_LABELS[mode] ?? mode;
+function resolveAsset(base: string, path: string): string {
+  if (/^https?:\/\//.test(path) || path.startsWith('/')) return path;
+  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
 function roomsEndpoint(serverUrl: string): string {
@@ -177,42 +128,22 @@ function roomsEndpoint(serverUrl: string): string {
   const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
   try {
     const parsed = new URL(candidate);
-    const protocol = parsed.protocol === 'wss:' ? 'https:' : parsed.protocol === 'ws:' ? 'http:' : parsed.protocol;
+    const protocol =
+      parsed.protocol === 'wss:' ? 'https:' : parsed.protocol === 'ws:' ? 'http:' : parsed.protocol;
     return `${protocol}//${parsed.host}/api/rooms`;
   } catch {
     return '/api/rooms';
   }
 }
 
-interface RoomListEntry {
-  roomId: string;
-  code: string;
-  status: RoomSnapshot['status'];
-  mode: GameModeId;
-  maxPlayers: number;
-  playerCount: number;
-  hostName?: string;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isRoomStatus(value: string): value is RoomSnapshot['status'] {
-  return (
-    value === 'lobby' ||
-    value === 'selecting_general' ||
-    value === 'playing' ||
-    value === 'finished'
-  );
-}
-
-/** Accepts either a bare array or `{ rooms: [...] }` / `{ data: [...] }` payloads. */
 function normalizeRoomList(payload: unknown): RoomListEntry[] {
   let rawList: unknown[] = [];
-  if (Array.isArray(payload)) {
-    rawList = payload;
-  } else if (isRecord(payload)) {
+  if (Array.isArray(payload)) rawList = payload;
+  else if (isRecord(payload)) {
     if (Array.isArray(payload.rooms)) rawList = payload.rooms;
     else if (Array.isArray(payload.data)) rawList = payload.data;
   }
@@ -222,7 +153,6 @@ function normalizeRoomList(payload: unknown): RoomListEntry[] {
     if (!isRecord(raw)) continue;
     const code = typeof raw.code === 'string' ? raw.code : '';
     if (!code) continue;
-
     const config = isRecord(raw.config) ? raw.config : {};
     const seats = Array.isArray(raw.seats) ? raw.seats.filter(isRecord) : [];
     const maxPlayers =
@@ -231,20 +161,21 @@ function normalizeRoomList(payload: unknown): RoomListEntry[] {
         : typeof raw.maxPlayers === 'number'
           ? raw.maxPlayers
           : Math.max(seats.length, 2);
-    const mode =
-      typeof config.mode === 'string'
-        ? config.mode
-        : typeof raw.mode === 'string'
-          ? raw.mode
-          : 'uno';
+    const mode = (typeof config.mode === 'string'
+      ? config.mode
+      : typeof raw.mode === 'string'
+        ? raw.mode
+        : 'uno') as GameModeId;
     const statusRaw = typeof raw.status === 'string' ? raw.status : 'lobby';
-    const status = isRoomStatus(statusRaw) ? statusRaw : 'lobby';
+    const status: RoomSnapshot['status'] =
+      statusRaw === 'selecting_general' || statusRaw === 'playing' || statusRaw === 'finished'
+        ? statusRaw
+        : 'lobby';
     const hostSeat = seats.find((seat) => seat.isHost === true);
     const hostName =
       hostSeat && typeof hostSeat.name === 'string' && hostSeat.name.length > 0
         ? hostSeat.name
         : undefined;
-
     entries.push({
       roomId: typeof raw.roomId === 'string' ? raw.roomId : code,
       code,
@@ -258,1160 +189,1156 @@ function normalizeRoomList(payload: unknown): RoomListEntry[] {
   return entries;
 }
 
-async function copyText(text: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  textarea.setAttribute('readonly', 'true');
-  document.body.appendChild(textarea);
-  textarea.select();
-  const copied = document.execCommand('copy');
-  document.body.removeChild(textarea);
-  if (!copied) throw new Error('复制失败');
+/** Round-table seating anchors for waiting room (2..8 seats). */
+function waitingSeatPositions(maxPlayers: number): Array<{ x: number; y: number }> {
+  const n = Math.max(2, Math.min(8, maxPlayers));
+  return Array.from({ length: n }).map((_, i) => {
+    // Start seat 0 at bottom (90deg) and go counter-clockwise around an ellipse.
+    const angle = Math.PI / 2 - (i * 2 * Math.PI) / n;
+    return {
+      x: 50 + Math.cos(angle) * 39,
+      y: 50 + Math.sin(angle) * 37,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
-// Shared pieces
+// General Flip-Card Draft Stage (room.status === 'selecting_general')
 // ---------------------------------------------------------------------------
 
-function ConnectionBadge({ status }: { status: ConnectionStatus }) {
-  const meta = CONNECTION_META[status];
-  return (
-    <span
-      className={cx(
-        'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-medium',
-        meta.shell,
-        meta.text,
-      )}
-      role="status"
-      aria-label={`服务器连接状态：${meta.label}`}
-    >
-      <span className={cx('h-2 w-2 rounded-full', meta.dot)} />
-      {meta.label}
-    </span>
-  );
-}
+function GeneralFlipDraftStage({
+  room,
+  selfPlayerId,
+  assetBaseUrl,
+  onSelectGeneral,
+  onLeaveRoom,
+}: {
+  room: RoomSnapshot;
+  selfPlayerId: string | null;
+  assetBaseUrl: string;
+  onSelectGeneral: (slug: GeneralSlug) => void;
+  onLeaveRoom: () => void;
+}) {
+  const selfSeat = room.seats.find((s) => s.playerId === selfPlayerId);
+  const offeredSlugs = selfSeat?.offeredGenerals ?? [];
+  const chosenSlug = selfSeat?.selectedGeneral;
 
-function FactionBadge({ general }: { general: GeneralInfo }) {
-  return (
-    <span
-      className={cx(
-        'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider',
-        FACTION_META[general.faction].badge,
-      )}
-    >
-      {general.factionCn}
-    </span>
-  );
-}
+  const [revealedCount, setRevealedCount] = useState(0);
+  const [hoveredSlug, setHoveredSlug] = useState<GeneralSlug | null>(null);
 
-interface SeatCardProps {
-  seat: RoomSeat | null;
-  seatIndex: number;
-  isSelf: boolean;
-  canManageBots: boolean;
-  onAddBot: () => void;
-  onRemoveBot: (playerId: PlayerId) => void;
-}
+  const offeredKey = offeredSlugs.join(',');
 
-function SeatCard({ seat, seatIndex, isSelf, canManageBots, onAddBot, onRemoveBot }: SeatCardProps) {
-  if (!seat) {
-    return (
-      <button
-        type="button"
-        onClick={onAddBot}
-        disabled={!canManageBots}
-        className={cx(
-          'flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-center transition',
-          canManageBots
-            ? 'cursor-pointer border-amber-900/50 bg-stone-950/20 hover:border-amber-600/60 hover:bg-amber-500/5'
-            : 'cursor-default border-stone-800/70 bg-stone-950/20',
-        )}
-      >
-        <span
-          className={cx(
-            'flex h-10 w-10 items-center justify-center rounded-full border',
-            canManageBots
-              ? 'border-amber-800/60 bg-amber-500/10 text-amber-400'
-              : 'border-stone-800 bg-stone-900/60 text-stone-600',
-          )}
-        >
-          <Plus className="h-5 w-5" />
-        </span>
-        <span className="text-xs text-stone-500">空位</span>
-        <span className="text-[10px] text-stone-600">
-          {canManageBots ? '点击补入 AI' : '等待玩家加入'}
-        </span>
-      </button>
-    );
-  }
+  // Deal face-down, then smoothly 3D-flip each candidate general face-up one by one!
+  useEffect(() => {
+    setRevealedCount(0);
+    if (offeredSlugs.length === 0) return;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    offeredSlugs.forEach((_slug, idx) => {
+      const timer = setTimeout(() => {
+        setRevealedCount((prev) => Math.max(prev, idx + 1));
+        playSoundFx('flip');
+      }, 220 + idx * 145);
+      timers.push(timer);
+    });
+    return () => {
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [offeredKey, offeredSlugs.length]);
 
-  const general = seat.selectedGeneral ? GENERAL_MAP[seat.selectedGeneral] : undefined;
-  const readyMeta = seat.ready
-    ? { label: '已准备', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
-    : { label: '未准备', cls: 'border-amber-600/40 bg-amber-500/10 text-amber-300' };
+  const cardBackUrl = resolveAsset(assetBaseUrl, CARD_BACK_ASSET.webp1x);
+  const activeInspectSlug = hoveredSlug ?? chosenSlug ?? offeredSlugs[0] ?? null;
+  const activeInspectGeneral = activeInspectSlug ? GENERAL_MAP[activeInspectSlug] : undefined;
 
   return (
-    <article
-      className={cx(
-        'relative flex min-h-[168px] flex-col rounded-2xl border p-4 transition-colors',
-        isSelf
-          ? 'border-amber-500/60 bg-amber-500/[0.06] shadow-[0_0_35px_-18px_rgba(245,190,80,0.8)]'
-          : 'border-stone-800/80 bg-stone-950/50',
-      )}
-    >
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] tracking-[0.3em] text-amber-800">
-          座 {String(seatIndex + 1).padStart(2, '0')}
-        </span>
-        <div className="flex items-center gap-1">
-          {seat.isHost && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-300">
-              <Crown className="h-2.5 w-2.5" />房主
-            </span>
-          )}
-          {seat.isBot && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-stone-700 bg-stone-800/80 px-2 py-0.5 text-[9px] text-stone-300">
-              <Bot className="h-2.5 w-2.5" />AI
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-3 flex items-center gap-3">
-        <div
-          className={cx(
-            'flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-stone-900',
-            general ? FACTION_META[general.faction].border : 'border-stone-700/80',
-          )}
-        >
-          {general ? (
-            <img
-              src={getGeneralPortraitUrl(general.slug)}
-              alt={general.nameCn}
-              className="h-full w-full object-cover"
-              draggable={false}
-            />
-          ) : (
-            <User className="h-6 w-6 text-stone-600" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-amber-50">{seat.name}</span>
-            {isSelf && (
-              <span className="rounded bg-amber-400 px-1 py-px text-[9px] font-bold text-stone-950">
-                你
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 truncate text-[11px] text-stone-500">
-            {general ? `${general.nameCn} · ${general.titleCn}` : '尚未选定武将'}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-auto flex items-center justify-between pt-3">
-        <span
-          className={cx(
-            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]',
-            readyMeta.cls,
-          )}
-        >
-          {seat.ready && <Check className="h-3 w-3" />}
-          {readyMeta.label}
-        </span>
-        {canManageBots && seat.isBot && (
-          <button
-            type="button"
-            onClick={() => onRemoveBot(seat.playerId)}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-700 px-2 py-1 text-[10px] text-stone-400 transition hover:border-rose-700/60 hover:text-rose-300"
-            aria-label={`移除 AI ${seat.name}`}
-          >
-            <Trash2 className="h-3 w-3" />
-            移除
-          </button>
-        )}
-      </div>
-    </article>
-  );
-}
-
-interface CandidateCardProps {
-  general: GeneralInfo;
-  selected: boolean;
-  locked: boolean;
-  onSelect: (slug: GeneralSlug) => void;
-}
-
-function CandidateCard({ general, selected, locked, onSelect }: CandidateCardProps) {
-  return (
-    <button
-      type="button"
-      disabled={locked}
-      onClick={() => onSelect(general.slug)}
-      aria-pressed={selected}
-      className={cx(
-        'group flex flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300',
-        selected
-          ? 'border-amber-300/80 bg-amber-500/[0.08] shadow-[0_0_55px_-18px_rgba(245,190,80,0.85)]'
-          : locked
-            ? 'cursor-not-allowed border-stone-800 bg-stone-950/40 opacity-50'
-            : 'cursor-pointer border-stone-700/80 bg-stone-950/40 hover:-translate-y-1 hover:border-amber-500/60 hover:shadow-[0_24px_60px_-30px_rgba(245,190,80,0.7)]',
-      )}
-    >
-      <div className="relative overflow-hidden bg-stone-900">
-        <img
-          src={getGeneralCardUrl(general.slug, '2x')}
-          alt={`${general.nameCn} 武将牌`}
-          className="aspect-[5/7] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          draggable={false}
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/70 via-transparent to-stone-950/20" />
-        <div className="absolute left-3 top-3 flex items-center gap-2">
-          <FactionBadge general={general} />
-          <span className="rounded bg-stone-950/70 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-amber-200/90">
-            {general.serial}
-          </span>
-        </div>
-        {selected && (
-          <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/70 bg-amber-300 text-stone-950 shadow-lg">
-            <Check className="h-4 w-4" />
-          </span>
-        )}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
-          <div>
-            <h3 className="font-serif text-xl font-bold tracking-wider text-amber-50 drop-shadow">
-              {general.nameCn}
-            </h3>
-            <p className="text-[11px] text-amber-200/80">{general.titleCn}</p>
-          </div>
-          <span className="rounded-full border border-stone-600/60 bg-stone-950/70 px-2.5 py-1 text-[10px] text-stone-300">
-            {selected ? '已选定' : locked ? '不可更改' : '点击选定'}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
-        {general.skills.map((skill) => {
-          const meta = SKILL_TYPE_META[skill.type];
-          return (
-            <div key={skill.id} className="rounded-xl border border-stone-800/80 bg-stone-950/60 p-3">
-              <div className="flex items-center gap-2">
-                <span className={cx('rounded border px-1.5 py-0.5 text-[9px] font-semibold', meta.className)}>
-                  {meta.label}
+    <div className="relative flex h-full w-full flex-col items-center justify-between px-10 py-6">
+      {/* Top: Seat readiness status along far edge of table */}
+      <div className="flex w-full items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {room.seats.map((seat) => {
+            const done = Boolean(seat.selectedGeneral);
+            return (
+              <div
+                key={seat.playerId}
+                className={`u3k-plaque flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs ${
+                  done ? 'ring-1 ring-emerald-500/70' : ''
+                }`}
+              >
+                {seat.isBot ? (
+                  <Bot className="h-3.5 w-3.5 opacity-65" aria-hidden="true" />
+                ) : (
+                  <User className="h-3.5 w-3.5 opacity-65" aria-hidden="true" />
+                )}
+                <span className="font-semibold">{seat.name}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    done
+                      ? 'bg-emerald-700 text-emerald-50'
+                      : 'bg-amber-700 text-amber-50'
+                  }`}
+                >
+                  {done ? '已选将' : '挑将中…'}
                 </span>
-                <span className="text-sm font-semibold text-amber-100">{skill.name}</span>
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-stone-400">{skill.desc}</p>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onLeaveRoom}
+          className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:brightness-105"
+        >
+          <DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          离开房间
+        </button>
       </div>
-    </button>
+
+      {/* Center: Physical General Cards Dealt & 3D Flipped on the Tabletop */}
+      <div className="flex flex-col items-center gap-5">
+        <div className="text-center">
+          <p className="u3k-serif text-xs tracking-[0.35em] opacity-65">
+            {MODE_LABELS[room.config.mode] ?? room.config.mode} · 房号 {room.code}
+          </p>
+          <h2 className="u3k-serif mt-1 text-2xl font-black tracking-[0.14em]">
+            {chosenSlug ? '已选定出战武将，等待其余席位落定' : '从桌上候选武将牌中点选你的主将'}
+          </h2>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-7 py-2">
+          {offeredSlugs.map((slug, idx) => {
+            const info = GENERAL_MAP[slug];
+            if (!info) return null;
+            const flippedFaceUp = idx < revealedCount;
+            const isChosen = chosenSlug === slug;
+            const isHovered = hoveredSlug === slug;
+            const mid = (offeredSlugs.length - 1) / 2;
+            const tilt = (idx - mid) * 2.2;
+            const seal = FACTION_SEAL[info.faction];
+
+            return (
+              <motion.button
+                key={slug}
+                type="button"
+                disabled={Boolean(chosenSlug)}
+                initial={{ opacity: 0, y: -40, scale: 0.9 }}
+                animate={{
+                  opacity: chosenSlug && !isChosen ? 0.45 : 1,
+                  y: isChosen ? -18 : isHovered ? -14 : 0,
+                  scale: isChosen ? 1.08 : isHovered ? 1.06 : 1,
+                  rotate: isChosen || isHovered ? 0 : tilt,
+                }}
+                transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+                onMouseEnter={() => setHoveredSlug(slug)}
+                onMouseLeave={() => setHoveredSlug((curr) => (curr === slug ? null : curr))}
+                onClick={() => {
+                  if (chosenSlug) return;
+                  playSoundFx('card');
+                  onSelectGeneral(slug);
+                }}
+                className={`group relative flex flex-col items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
+                  chosenSlug ? 'cursor-default' : 'cursor-pointer'
+                }`}
+              >
+                <div className="u3k-flip-scene relative h-[246px] w-[176px]">
+                  <div className={`u3k-flip-inner ${flippedFaceUp ? '' : 'is-flipped'}`}>
+                    {/* Front: crisp 2x physical general card */}
+                    <div className="u3k-flip-face">
+                      <img
+                        src={getGeneralCardUrl(slug, '2x')}
+                        alt={`${info.nameCn} 武将牌`}
+                        draggable={false}
+                        className="u3k-phys-card h-full w-full object-contain"
+                        style={
+                          isChosen || isHovered
+                            ? {
+                                filter:
+                                  'drop-shadow(0 0 14px rgba(234,179,8,0.8)) var(--u3k-card-shadow-lift)',
+                              }
+                            : undefined
+                        }
+                      />
+                    </div>
+                    {/* Back: physical card back before flip */}
+                    <div className="u3k-flip-face u3k-flip-back">
+                      <img
+                        src={cardBackUrl}
+                        alt="待翻开武将牌"
+                        draggable={false}
+                        className="u3k-phys-card h-full w-full object-contain"
+                      />
+                    </div>
+                  </div>
+
+                  {isChosen && (
+                    <span className="u3k-serif u3k-seal-stamp absolute -right-2 -top-2 z-20 flex h-11 w-11 items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 to-red-900 text-xs font-black text-amber-50 shadow-xl">
+                      已选
+                    </span>
+                  )}
+                </div>
+
+                <div className="u3k-plaque flex items-center gap-1.5 rounded-full px-3 py-1 text-xs">
+                  <span
+                    className="u3k-serif rounded px-1.5 py-0.5 text-[10px] font-bold"
+                    style={{ backgroundColor: seal.bg, color: seal.text }}
+                  >
+                    {info.factionCn}
+                  </span>
+                  <span className="u3k-serif font-bold">{info.nameCn}</span>
+                  <span className="text-[11px] opacity-65">{info.titleCn}</span>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom: Live parchment skill reader for hovered / selected general */}
+      <div className="w-full max-w-3xl">
+        {activeInspectGeneral && (
+          <div className="u3k-tray flex items-start gap-5 rounded-2xl px-5 py-3.5">
+            <div className="shrink-0">
+              <p className="u3k-serif text-base font-black tracking-wider">
+                {activeInspectGeneral.nameCn}
+              </p>
+              <p className="text-[11px] opacity-70">
+                {activeInspectGeneral.factionCn}势力 · {activeInspectGeneral.titleCn}
+              </p>
+            </div>
+            <div className="grid flex-1 grid-cols-1 gap-2 border-l border-current/15 pl-4 sm:grid-cols-2">
+              {activeInspectGeneral.skills.map((skill) => (
+                <div key={skill.id}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="u3k-serif text-xs font-bold">【{skill.name}】</span>
+                    <span className="rounded border border-current/25 px-1 text-[9px] opacity-75">
+                      {SKILL_TYPE_LABELS[skill.type]}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed opacity-85">{skill.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Page
+// LobbyPage (Continuous 2.5D Physical Tabletop Home / Waiting Table / Draft)
 // ---------------------------------------------------------------------------
 
 export function LobbyPage() {
-  const connectionStatus = useGameStore((state) => state.connectionStatus);
-  const serverUrl = useGameStore((state) => state.serverUrl);
-  const room = useGameStore((state) => state.room);
-  const maskedState = useGameStore((state) => state.maskedState);
-  const selfPlayerId = useGameStore((state) => state.selfPlayerId);
-  const lastError = useGameStore((state) => state.lastError);
+  const serverUrl = useGameStore((s) => s.serverUrl);
+  const connectionStatus = useGameStore((s) => s.connectionStatus);
+  const room = useGameStore((s) => s.room);
+  const maskedState = useGameStore((s) => s.maskedState);
+  const selfPlayerId = useGameStore((s) => s.selfPlayerId);
+  const lastError = useGameStore((s) => s.lastError);
 
-  const connect = useGameStore((state) => state.connect);
-  const setServerUrl = useGameStore((state) => state.setServerUrl);
-  const clearError = useGameStore((state) => state.clearError);
-  const createRoom = useGameStore((state) => state.createRoom);
-  const joinRoom = useGameStore((state) => state.joinRoom);
-  const leaveRoom = useGameStore((state) => state.leaveRoom);
-  const updateRoomConfig = useGameStore((state) => state.updateRoomConfig);
-  const addBot = useGameStore((state) => state.addBot);
-  const removeBot = useGameStore((state) => state.removeBot);
-  const setReady = useGameStore((state) => state.setReady);
-  const startSelectGeneral = useGameStore((state) => state.startSelectGeneral);
-  const selectGeneral = useGameStore((state) => state.selectGeneral);
-  const setActivePage = useGameStore((state) => state.setActivePage);
+  const connect = useGameStore((s) => s.connect);
+  const setServerUrl = useGameStore((s) => s.setServerUrl);
+  const clearError = useGameStore((s) => s.clearError);
+  const createRoom = useGameStore((s) => s.createRoom);
+  const joinRoom = useGameStore((s) => s.joinRoom);
+  const leaveRoom = useGameStore((s) => s.leaveRoom);
+  const updateRoomConfig = useGameStore((s) => s.updateRoomConfig);
+  const addBot = useGameStore((s) => s.addBot);
+  const removeBot = useGameStore((s) => s.removeBot);
+  const setReady = useGameStore((s) => s.setReady);
+  const startSelectGeneral = useGameStore((s) => s.startSelectGeneral);
+  const selectGeneral = useGameStore((s) => s.selectGeneral);
+  const setActivePage = useGameStore((s) => s.setActivePage);
+  const initSandboxMatch = useGameStore((s) => s.initSandboxMatch);
+  const sandboxState = useGameStore((s) => s.sandboxState);
 
-  const [nickname, setNickname] = useState(() => readStored(NICKNAME_KEY) ?? '');
+  const [nickname, setNickname] = useState(() => readStored(NICKNAME_KEY) || '主公');
   const [serverDraft, setServerDraft] = useState(
     () => readStored(SERVER_URL_KEY) ?? useGameStore.getState().serverUrl,
   );
+  const [serverOpen, setServerOpen] = useState(false);
   const [createMode, setCreateMode] = useState<GameModeId>('uno');
   const [createMaxPlayers, setCreateMaxPlayers] = useState(4);
   const [joinCode, setJoinCode] = useState('');
   const [rooms, setRooms] = useState<RoomListEntry[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
-  const [roomsError, setRoomsError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [policyOpen, setPolicyOpen] = useState(false);
-  const autoSwitchedRef = useRef(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [policyDrawerOpen, setPolicyDrawerOpen] = useState(false);
+  const [previewGeneral, setPreviewGeneral] = useState<GeneralInfo | null>(null);
 
-  // Auto-connect on first mount (uses the persisted LAN/public address if present).
+  // 1-click quick solo match orchestrator (1 human + 3 bots -> auto ready -> start general draft!)
+  const quickStartRef = useRef<{
+    active: boolean;
+    targetSeats: number;
+    botsSent: boolean;
+    readySent: boolean;
+    started: boolean;
+  }>({
+    active: false,
+    targetSeats: 4,
+    botsSent: false,
+    readySent: false,
+    started: false,
+  });
+
+  const assetBaseUrl = getAssetBaseUrl(serverUrl) ?? '/assets/cards';
+
+  // Auto-connect to server on mount.
   useEffect(() => {
-    const store = useGameStore.getState();
-    if (store.connectionStatus !== 'idle') return;
-    const stored = readStored(SERVER_URL_KEY);
-    if (stored !== null) {
-      setServerDraft(stored);
-      store.connect(stored);
-    } else {
-      store.connect();
+    if (connectionStatus === 'idle') {
+      connect(serverDraft);
     }
-  }, []);
+  }, [connectionStatus, connect, serverDraft]);
 
-  const loadRooms = useCallback(async () => {
+  // Auto-enter TablePage when match begins.
+  useEffect(() => {
+    if (room?.status === 'playing' && maskedState) {
+      setActivePage('table');
+    }
+  }, [room?.status, maskedState, setActivePage]);
+
+  // Quick-start automation: fill 3 AI bots once, mark ready once, launch general draft!
+  useEffect(() => {
+    const qs = quickStartRef.current;
+    if (!qs.active || !room) return;
+    if (room.status !== 'lobby') {
+      qs.active = false;
+      return;
+    }
+    const selfSeat = room.seats.find((s) => s.playerId === selfPlayerId);
+    if (!selfSeat?.isHost) return;
+
+    if (!qs.botsSent && room.seats.length < qs.targetSeats) {
+      qs.botsSent = true;
+      const needed = qs.targetSeats - room.seats.length;
+      for (let i = 0; i < needed; i += 1) {
+        addBot();
+      }
+      return;
+    }
+    if (!qs.readySent && !selfSeat.ready) {
+      qs.readySent = true;
+      setReady(true);
+      return;
+    }
+    if (!qs.started && room.seats.length >= qs.targetSeats && room.seats.every((s) => s.ready)) {
+      qs.started = true;
+      qs.active = false;
+      startSelectGeneral();
+    }
+  }, [room, selfPlayerId, addBot, setReady, startSelectGeneral]);
+
+  // Poll live LAN rooms when on Home screen.
+  const refreshRooms = useCallback(async () => {
     setRoomsLoading(true);
     try {
-      const response = await fetch(roomsEndpoint(serverUrl), {
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload: unknown = await response.json();
-      setRooms(normalizeRoomList(payload));
-      setRoomsError(null);
+      const res = await fetch(roomsEndpoint(serverUrl));
+      if (res.ok) {
+        const data = (await res.json()) as unknown;
+        setRooms(normalizeRoomList(data));
+      }
     } catch {
-      setRooms([]);
-      setRoomsError('无法获取公开房间列表，请确认房间服务器已启动');
+      // Non-fatal if offline.
     } finally {
       setRoomsLoading(false);
     }
   }, [serverUrl]);
 
-  // Poll the public room list while sitting outside a room.
   useEffect(() => {
     if (room) return;
-    void loadRooms();
-    const timer = window.setInterval(() => {
-      void loadRooms();
+    void refreshRooms();
+    const timer = setInterval(() => {
+      void refreshRooms();
     }, ROOM_POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [room, loadRooms]);
+    return () => clearInterval(timer);
+  }, [room, refreshRooms]);
 
-  // Once the match starts and the first masked snapshot lands, move to the table.
-  useEffect(() => {
-    if (room?.status === 'playing' && maskedState && !autoSwitchedRef.current) {
-      autoSwitchedRef.current = true;
-      setActivePage('table');
-    }
-  }, [room?.status, maskedState, setActivePage]);
+  const effectiveName = nickname.trim() || '主公';
 
-  useEffect(() => {
-    if (!room) autoSwitchedRef.current = false;
-  }, [room]);
-
-  const selfSeat = useMemo(
-    () => room?.seats.find((seat) => seat.playerId === selfPlayerId) ?? null,
-    [room, selfPlayerId],
-  );
-  const isHost = selfSeat?.isHost === true;
-
-  const openSandbox = (fresh: boolean) => {
-    const store = useGameStore.getState();
-    if (fresh || !store.sandboxState) store.initSandboxMatch();
-    store.setActivePage('sandbox');
-    if (typeof window !== 'undefined' && window.location.pathname !== '/sandbox') {
-      window.history.pushState({}, '', '/sandbox');
-    }
-  };
-
-  const applyServerUrl = () => {
-    const next = serverDraft.trim();
-    writeStored(SERVER_URL_KEY, next);
-    setServerUrl(next);
-    connect(next);
-  };
-
-  const handleNicknameChange = (value: string) => {
-    setNickname(value);
-    writeStored(NICKNAME_KEY, value);
+  const handleQuickSolo = () => {
+    playSoundFx('card');
+    clearError();
+    writeStored(NICKNAME_KEY, effectiveName);
+    quickStartRef.current = {
+      active: true,
+      targetSeats: 4,
+      botsSent: false,
+      readySent: false,
+      started: false,
+    };
+    createRoom(effectiveName, { mode: createMode, maxPlayers: 4 });
   };
 
   const handleCreateRoom = () => {
-    const name = nickname.trim();
-    if (!name) return;
-    writeStored(NICKNAME_KEY, name);
-    createRoom(name, { mode: createMode, maxPlayers: createMaxPlayers });
+    playSoundFx('chip');
+    clearError();
+    writeStored(NICKNAME_KEY, effectiveName);
+    quickStartRef.current = {
+      active: false,
+      targetSeats: 4,
+      botsSent: false,
+      readySent: false,
+      started: false,
+    };
+    createRoom(effectiveName, { mode: createMode, maxPlayers: createMaxPlayers });
   };
 
-  const handleJoinRoom = (code: string) => {
-    const name = nickname.trim();
-    if (!name) return;
-    writeStored(NICKNAME_KEY, name);
-    joinRoom(code, name);
+  const handleJoinRoom = (codeRaw: string) => {
+    const code = codeRaw.trim().toUpperCase();
+    if (!code) return;
+    playSoundFx('chip');
+    writeStored(NICKNAME_KEY, effectiveName);
+    joinRoom(code, effectiveName);
   };
 
-  const handleCopyCode = () => {
-    if (!room) return;
-    void copyText(room.code)
-      .then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), CLIPBOARD_RESET_MS);
-      })
-      .catch(() => setCopied(false));
+  const handleSaveServer = () => {
+    const trimmed = serverDraft.trim();
+    writeStored(SERVER_URL_KEY, trimmed);
+    setServerUrl(trimmed);
+    connect(trimmed);
+    setServerOpen(false);
+  };
+
+  const handleEnterSandbox = () => {
+    playSoundFx('select');
+    if (!sandboxState) initSandboxMatch();
+    setActivePage('sandbox');
   };
 
   const handlePolicyPatch = (patch: Partial<RulePolicy>) => {
-    const latest = useGameStore.getState().room?.config.policy;
-    if (!latest) return;
-    const next: RulePolicy = {
-      ...latest,
-      ...patch,
-      presetName: patch.presetName ?? 'custom',
-    };
-    updateRoomConfig({ policy: next });
+    if (!room) return;
+    updateRoomConfig({ policy: { ...room.config.policy, ...patch } });
   };
 
-  const handleApplyPreset = (preset: PolicyPresetId) => {
-    updateRoomConfig({ policy: { ...POLICY_PRESETS[preset] } });
+  const handleApplyPreset = (presetId: PolicyPresetId) => {
+    const preset = POLICY_PRESETS[presetId];
+    if (preset) updateRoomConfig({ policy: { ...preset } });
   };
 
-  const canCreate = nickname.trim().length > 0;
-  const canJoin = nickname.trim().length > 0;
-  const codeValid = /^[A-Z0-9]{6}$/.test(joinCode);
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      playSoundFx('chip');
+      setTimeout(() => setCopiedCode(false), 1600);
+    } catch {
+      // Clipboard may be restricted on plain HTTP LAN; ignore gracefully.
+    }
+  };
+
+  const conn = CONNECTION_META[connectionStatus];
+  const selfSeat = room?.seats.find((s) => s.playerId === selfPlayerId) ?? null;
+  const isHost = Boolean(selfSeat?.isHost);
+  const cardBackUrl = resolveAsset(assetBaseUrl, CARD_BACK_ASSET.webp1x);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070604] text-stone-100 selection:bg-amber-500/30">
-      {/* Ambient ink-and-gold wash */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-48 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-amber-500/[0.07] blur-[130px]" />
-        <div className="absolute -bottom-56 -left-32 h-[420px] w-[520px] rounded-full bg-rose-800/[0.06] blur-[120px]" />
-        <div className="absolute -right-40 top-1/3 h-[360px] w-[460px] rounded-full bg-emerald-900/[0.07] blur-[110px]" />
-      </div>
-
-      <header className="sticky top-0 z-40 border-b border-amber-900/40 bg-[#0a0806]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 lg:px-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/40 bg-gradient-to-br from-amber-500/25 via-amber-700/10 to-transparent font-black tracking-tight text-amber-200 shadow-inner">
-              U3
-            </span>
-            <div>
-              <h1 className="bg-gradient-to-r from-amber-100 via-amber-300 to-amber-600 bg-clip-text font-serif text-xl font-bold tracking-[0.28em] text-transparent">
-                U三国
-              </h1>
-              <p className="mt-0.5 text-[9px] uppercase tracking-[0.34em] text-stone-500">
-                群雄逐鹿 · 天命宪章
-              </p>
-            </div>
+    <div className="u3k-room relative flex h-dvh w-screen flex-col overflow-hidden">
+      {/* =================================================================== */}
+      {/* Top Wooden Header Bar                                               */}
+      {/* =================================================================== */}
+      <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-4 px-6">
+        <div className="flex items-center gap-3">
+          <div className="u3k-btn-accent u3k-serif flex h-9 w-9 items-center justify-center rounded-xl text-base font-black shadow">
+            U
           </div>
-
-          <div className="ml-auto flex flex-wrap items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-stone-800/90 bg-stone-950/70 px-2.5 py-1.5 transition focus-within:border-amber-600/60">
-              <Server className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
-              <input
-                value={serverDraft}
-                onChange={(event) => setServerDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') applyServerUrl();
-                }}
-                placeholder={typeof window !== 'undefined' ? window.location.host : 'localhost:3001'}
-                aria-label="房间服务器地址"
-                spellCheck={false}
-                className="w-36 bg-transparent text-xs text-amber-100 outline-none placeholder:text-stone-600 sm:w-56"
-              />
-              <button
-                type="button"
-                onClick={applyServerUrl}
-                className="rounded-lg border border-amber-800/60 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-200 transition hover:bg-amber-500/20"
-              >
-                连接
-              </button>
-            </div>
-
-            <ConnectionBadge status={connectionStatus} />
-
-            <button
-              type="button"
-              onClick={() => openSandbox(false)}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-amber-700/10 px-4 py-2 text-sm font-semibold text-amber-200 shadow-[0_0_30px_-14px_rgba(245,190,80,0.9)] transition hover:border-amber-300/70 hover:text-amber-100"
-            >
-              <FlaskConical className="h-4 w-4" />
-              进入规则沙盒
-            </button>
+          <div>
+            <h1 className="u3k-serif text-lg font-black leading-none tracking-[0.18em]">
+              U三国 · 实景桌游
+            </h1>
+            <p className="mt-0.5 text-[11px] opacity-65">2024 游卡正版实体规则 · 108 张牌 · 32 名武将</p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Connection status + collapsible server input */}
+          <button
+            type="button"
+            onClick={() => setServerOpen((v) => !v)}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition hover:brightness-105"
+            title="点击配置联机服务器地址"
+          >
+            <span className={`h-2 w-2 rounded-full ${conn.dot}`} />
+            <span>{conn.label}</span>
+            <Server className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+          </button>
+
+          <TableSkinToggle />
+          <SoundToggleButton />
+
+          <button
+            type="button"
+            onClick={handleEnterSandbox}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition hover:brightness-105"
+          >
+            <FlaskConical className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+            <span>规则沙盒</span>
+          </button>
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-7xl px-4 pb-20 pt-8 lg:px-8">
-        {lastError && (
-          <div className="mb-6 flex items-start justify-between gap-4 rounded-xl border border-rose-800/50 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
-            <span className="leading-relaxed">{lastError}</span>
+      {/* Collapsible server URL popover */}
+      <AnimatePresence>
+        {serverOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="u3k-tray absolute right-6 top-14 z-50 flex w-96 items-center gap-2 rounded-2xl p-3"
+          >
+            <input
+              type="text"
+              value={serverDraft}
+              onChange={(e) => setServerDraft(e.target.value)}
+              placeholder="留空默认当前局域网同源地址"
+              className="u3k-plaque flex-1 rounded-xl px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-amber-500/40"
+            />
             <button
               type="button"
-              onClick={clearError}
-              aria-label="关闭错误提示"
-              className="rounded-md p-1 text-rose-300/80 transition hover:bg-rose-900/40 hover:text-rose-100"
+              onClick={handleSaveServer}
+              className="u3k-btn-accent cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold"
             >
-              <X className="h-4 w-4" />
+              重连
             </button>
-          </div>
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        {room ? (
-          <div className="space-y-6">
-            {/* ---------------------------------------------------------- room header */}
-            <section className="relative overflow-hidden rounded-2xl border border-amber-800/40 bg-gradient-to-br from-[#1a140c] via-[#100d08] to-[#0a0806] p-6 shadow-[0_30px_90px_-55px_rgba(245,190,80,0.75)]">
-              <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl" />
-              <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.45em] text-amber-700">房间码</p>
-                    <div className="mt-1.5 flex items-center gap-3">
-                      <span className="font-mono text-3xl font-bold tracking-[0.35em] text-amber-200 [text-shadow:0_0_22px_rgba(245,190,80,0.35)]">
-                        {room.code}
+      {/* Error Toast */}
+      <AnimatePresence>
+        {lastError && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className="absolute left-1/2 top-16 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-rose-300/60 bg-rose-800 px-4 py-2 text-xs font-semibold text-rose-50 shadow-xl"
+          >
+            <span>{lastError}</span>
+            <button type="button" onClick={clearError} className="cursor-pointer opacity-75 hover:opacity-100">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* =================================================================== */}
+      {/* Main Physical Tabletop Surface (Home / Waiting Room / General Draft)*/}
+      {/* =================================================================== */}
+      <main className="relative min-h-0 flex-1 px-8 pb-6 pt-1">
+        <div className="u3k-table-rail h-full w-full rounded-[38px] p-4">
+          <div className="u3k-table-surface relative h-full w-full overflow-hidden rounded-[26px]">
+            <div aria-hidden="true" className="u3k-table-grain pointer-events-none absolute inset-0" />
+            <div aria-hidden="true" className="u3k-stitch-frame pointer-events-none absolute inset-4 rounded-[18px]" />
+
+            {/* ------------------------------------------------------------- */}
+            {/* VIEW A: 「开盒铺桌」首页 (!room)                               */}
+            {/* ------------------------------------------------------------- */}
+            {!room && (
+              <div className="relative z-10 grid h-full grid-cols-12 gap-8 px-10 py-8">
+                {/* Left 5 cols: Carved Tabletop Game Ledger */}
+                <div className="col-span-5 flex min-h-0 flex-col justify-center gap-4">
+                  <div className="u3k-tray space-y-4 rounded-3xl p-6">
+                    {/* Nickname + Mode selector */}
+                    <div className="space-y-3">
+                      <label className="block">
+                        <span className="text-[11px] font-semibold tracking-wider opacity-70">
+                          牌桌昵称
+                        </span>
+                        <input
+                          type="text"
+                          value={nickname}
+                          maxLength={16}
+                          onChange={(e) => setNickname(e.target.value)}
+                          placeholder="输入你的称呼"
+                          className="u3k-plaque mt-1 w-full rounded-xl px-3.5 py-2 text-sm font-medium outline-none focus:ring-2 focus:ring-amber-500/40"
+                        />
+                      </label>
+
+                      <div>
+                        <span className="text-[11px] font-semibold tracking-wider opacity-70">
+                          游玩模式
+                        </span>
+                        <div className="mt-1.5 grid grid-cols-2 gap-2">
+                          {CREATE_MODES.map((m) => {
+                            const active = createMode === m.id;
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => {
+                                  playSoundFx('select');
+                                  setCreateMode(m.id);
+                                  if (m.id === 'identity_team' && createMaxPlayers < 4) {
+                                    setCreateMaxPlayers(4);
+                                  }
+                                }}
+                                className={`cursor-pointer rounded-xl px-3 py-2 text-left transition ${
+                                  active ? 'u3k-btn-wood ring-2 ring-amber-400/70' : 'u3k-plaque opacity-80 hover:opacity-100'
+                                }`}
+                              >
+                                <div className="u3k-serif text-xs font-bold">{m.label}</div>
+                                <div className="mt-0.5 text-[10px] opacity-75">{m.hint}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 1-Click Quick Solo Launch */}
+                    <button
+                      type="button"
+                      onClick={handleQuickSolo}
+                      className="u3k-btn-accent flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-3 text-sm font-black tracking-wider transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0"
+                    >
+                      <Zap className="h-4 w-4" aria-hidden="true" />
+                      <span className="u3k-serif">快速铺桌开局（1 人 + 3 AI）</span>
+                    </button>
+
+                    {/* Custom Room Creation */}
+                    <div className="flex items-center gap-2 border-t border-current/15 pt-3.5">
+                      <div className="flex items-center gap-1">
+                        {PLAYER_COUNTS.filter((n) => (createMode === 'identity_team' ? n >= 4 : true)).map(
+                          (count) => (
+                            <button
+                              key={count}
+                              type="button"
+                              onClick={() => {
+                                playSoundFx('select');
+                                setCreateMaxPlayers(count);
+                              }}
+                              className={`h-8 w-8 cursor-pointer rounded-lg text-xs font-bold tabular-nums transition ${
+                                createMaxPlayers === count
+                                  ? 'u3k-btn-wood'
+                                  : 'u3k-plaque opacity-70 hover:opacity-100'
+                              }`}
+                            >
+                              {count}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCreateRoom}
+                        className="u3k-btn-wood ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition hover:brightness-110"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        创建联机房
+                      </button>
+                    </div>
+
+                    {/* Join Room by Code */}
+                    <div className="flex items-center gap-2 border-t border-current/15 pt-3.5">
+                      <input
+                        type="text"
+                        value={joinCode}
+                        onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleJoinRoom(joinCode);
+                        }}
+                        placeholder="输入 6 位房间号加入局域网对局"
+                        className="u3k-plaque flex-1 rounded-xl px-3 py-2 font-mono text-xs uppercase tracking-widest outline-none focus:ring-2 focus:ring-amber-500/40"
+                      />
+                      <button
+                        type="button"
+                        disabled={!joinCode.trim()}
+                        onClick={() => handleJoinRoom(joinCode)}
+                        className="u3k-plaque inline-flex cursor-pointer items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                        入座
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Active LAN rooms strip */}
+                  <div className="u3k-plaque flex min-h-0 flex-col rounded-2xl p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="u3k-serif flex items-center gap-1.5 text-xs font-bold">
+                        <Users className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+                        大厅公开牌桌（{rooms.length}）
                       </span>
                       <button
                         type="button"
-                        onClick={handleCopyCode}
-                        className={cx(
-                          'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition',
-                          copied
-                            ? 'border-emerald-600/50 bg-emerald-500/10 text-emerald-300'
-                            : 'border-stone-700 bg-stone-900/70 text-stone-300 hover:border-amber-600/60 hover:text-amber-200',
-                        )}
+                        onClick={() => void refreshRooms()}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] opacity-70 hover:opacity-100"
                       >
-                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copied ? '已复制' : '复制'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <span className="hidden h-12 w-px bg-amber-900/50 sm:block" />
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-700 bg-stone-900/60 px-3 py-1 text-[11px] text-stone-300">
-                      <Swords className="h-3 w-3 text-amber-500" />
-                      {modeLabel(room.config.mode)}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-700 bg-stone-900/60 px-3 py-1 text-[11px] text-stone-300">
-                      <Users className="h-3 w-3 text-amber-500" />
-                      {room.seats.length}/{room.config.maxPlayers} 人
-                    </span>
-                    <span
-                      className={cx(
-                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px]',
-                        ROOM_STATUS_META[room.status].className,
-                      )}
-                    >
-                      <span
-                        className={cx('h-1.5 w-1.5 rounded-full', ROOM_STATUS_META[room.status].dot)}
-                      />
-                      {ROOM_STATUS_META[room.status].label}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {isHost && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-300">
-                      <Crown className="h-3 w-3" />
-                      你主持本局
-                    </span>
-                  )}
-                  <button type="button" onClick={leaveRoom} className={GHOST_BUTTON}>
-                    <DoorOpen className="h-4 w-4" />
-                    离开房间
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* ------------------------------------------------------- lobby / seats */}
-            {room.status === 'lobby' && (
-              <>
-                <section>
-                  <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                      <h2 className="font-serif text-lg font-semibold tracking-[0.2em] text-amber-100">
-                        座次
-                      </h2>
-                      <p className="mt-0.5 text-[11px] text-stone-500">
-                        最多 {room.config.maxPlayers} 席 · 房主可补入 AI 凑齐对局
-                      </p>
-                    </div>
-                    {isHost && room.seats.length < room.config.maxPlayers && (
-                      <button type="button" onClick={() => addBot()} className={GHOST_BUTTON}>
-                        <Bot className="h-4 w-4" />
-                        添加 AI
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    {Array.from({ length: room.config.maxPlayers }, (_, index) => {
-                      const seat = room.seats.find((entry) => entry.seatIndex === index) ?? null;
-                      return (
-                        <SeatCard
-                          key={seat?.playerId ?? `empty-${index}`}
-                          seat={seat}
-                          seatIndex={index}
-                          isSelf={seat !== null && seat.playerId === selfPlayerId}
-                          canManageBots={isHost && room.seats.length < room.config.maxPlayers}
-                          onAddBot={() => addBot()}
-                          onRemoveBot={(playerId) => removeBot(playerId)}
+                        <RefreshCw
+                          className={`h-3 w-3 ${roomsLoading ? 'animate-spin' : ''}`}
+                          aria-hidden="true"
                         />
-                      );
-                    })}
-                  </div>
-                </section>
+                        刷新
+                      </button>
+                    </div>
 
-                <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-800/80 bg-stone-950/45 p-4">
-                  {selfSeat && (
-                    <button
-                      type="button"
-                      onClick={() => setReady(!selfSeat.ready)}
-                      className={cx(
-                        selfSeat.ready
-                          ? 'inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/50 bg-emerald-500/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/15'
-                          : PRIMARY_BUTTON,
-                      )}
-                    >
-                      <Check className="h-4 w-4" />
-                      {selfSeat.ready ? '取消准备' : '准备就绪'}
-                    </button>
-                  )}
-
-                  {isHost && (
-                    <button
-                      type="button"
-                      onClick={startSelectGeneral}
-                      disabled={room.seats.length < 2 || !room.seats.every((seat) => seat.ready)}
-                      title={
-                        room.seats.length < 2
-                          ? '至少需要 2 名玩家'
-                          : !room.seats.every((seat) => seat.ready)
-                            ? '还有玩家未准备'
-                            : '进入选将阶段'
-                      }
-                      className={PRIMARY_BUTTON}
-                    >
-                      <Play className="h-4 w-4" />
-                      开始选将
-                    </button>
-                  )}
-
-                  <p className="text-[11px] leading-relaxed text-stone-500">
-                    {room.seats.length < 2
-                      ? '至少需要 2 名玩家（可添加 AI）才能开始。'
-                      : room.seats.every((seat) => seat.ready)
-                        ? isHost
-                          ? '全员已准备，等待房主开始选将。'
-                          : '全员已准备，等待房主开始选将。'
-                        : '等待所有人类玩家准备就绪。'}
-                  </p>
-                </section>
-
-                <section className="overflow-hidden rounded-2xl border border-amber-900/30 bg-stone-950/40">
-                  <button
-                    type="button"
-                    onClick={() => setPolicyOpen((open) => !open)}
-                    aria-expanded={policyOpen}
-                    className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-amber-500/[0.03]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-amber-700/50 bg-amber-500/10 text-amber-300">
-                        <ScrollText className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-semibold tracking-wide text-amber-100">
-                          天命宪章 · 房间策略
-                        </h3>
-                        <p className="mt-0.5 text-[11px] text-stone-500">
-                          {isHost
-                            ? '房主可实时调整 12 项规则策略，改动立即同步全房。'
-                            : '仅房主可修改，当前为只读查看。'}
+                    <div className="mt-2 max-h-28 space-y-1.5 overflow-y-auto pr-1">
+                      {rooms.length === 0 ? (
+                        <p className="py-2 text-center text-[11px] opacity-55">
+                          当前没有等待中的公开房间，点击上方立即铺桌开局
                         </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-900/60 px-3 py-1.5 text-[11px] text-stone-300">
-                      {policyOpen ? '收起' : '展开'}
-                      {policyOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    </span>
-                  </button>
-
-                  {policyOpen && (
-                    <div className="space-y-4 border-t border-amber-900/30 p-3 sm:p-4">
-                      <PolicyConfigPanel
-                        policy={room.config.policy}
-                        readOnly={!isHost}
-                        onChange={isHost ? handlePolicyPatch : () => undefined}
-                        onApplyPreset={isHost ? handleApplyPreset : undefined}
-                      />
-                      {isHost && (
-                        <RulePackExporter
-                          onApplyOverlay={(ov) =>
-                            updateRoomConfig({
-                              customOverlayJson: JSON.stringify(ov),
-                              ...(ov.policyOverrides
-                                ? {
-                                    policy: {
-                                      ...room.config.policy,
-                                      ...ov.policyOverrides,
-                                      presetName: ov.policyOverrides.presetName ?? 'custom',
-                                    },
-                                  }
-                                : {}),
-                            })
-                          }
-                        />
-                      )}
-                    </div>
-                  )}
-                </section>
-              </>
-            )}
-
-            {/* ----------------------------------------------------- general selection */}
-            {room.status === 'selecting_general' && (
-              <section className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.45em] text-amber-700">择主</p>
-                    <h2 className="mt-1 font-serif text-2xl font-bold tracking-[0.18em] text-amber-100">
-                      三选一 · 定你的天命
-                    </h2>
-                    <p className="mt-1.5 text-xs text-stone-500">
-                      点击候选武将牌即锁定，选定后不可更改；其余座位的选将进度实时同步。
-                    </p>
-                  </div>
-                  {selfSeat?.selectedGeneral && (
-                    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-600/50 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300">
-                      <Check className="h-4 w-4" />
-                      已选定 {GENERAL_MAP[selfSeat.selectedGeneral]?.nameCn ?? selfSeat.selectedGeneral}
-                    </span>
-                  )}
-                </div>
-
-                {(() => {
-                  const offered = selfSeat?.offeredGenerals ?? [];
-                  const selectedSlug = selfSeat?.selectedGeneral ?? null;
-                  const locked = selectedSlug !== null;
-
-                  if (!selfSeat) {
-                    return (
-                      <div className="rounded-2xl border border-stone-800 bg-stone-950/40 p-8 text-center text-sm text-stone-500">
-                        未找到你的席位，请尝试重新加入房间。
-                      </div>
-                    );
-                  }
-
-                  if (offered.length === 0) {
-                    return (
-                      <div className="rounded-2xl border border-stone-800 bg-stone-950/40 p-8 text-center">
-                        <p className="text-sm text-stone-400">等待房主分发候选武将…</p>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                      {offered.map((slug) => {
-                        const general = GENERAL_MAP[slug];
-                        if (!general) return null;
-                        return (
-                          <CandidateCard
-                            key={slug}
-                            general={general}
-                            selected={selectedSlug === slug}
-                            locked={locked}
-                            onSelect={selectGeneral}
-                          />
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-
-                <div className="rounded-2xl border border-stone-800/80 bg-stone-950/40 p-4">
-                  <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-amber-600/90">
-                    <Users className="h-3.5 w-3.5" />
-                    选将进度
-                  </h3>
-                  <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-                    {room.seats.map((seat) => {
-                      const general = seat.selectedGeneral
-                        ? GENERAL_MAP[seat.selectedGeneral]
-                        : undefined;
-                      const isSelf = seat.playerId === selfPlayerId;
-                      return (
-                        <div
-                          key={seat.playerId}
-                          className={cx(
-                            'flex items-center gap-3 rounded-xl border px-3 py-2.5',
-                            isSelf
-                              ? 'border-amber-600/50 bg-amber-500/[0.06]'
-                              : 'border-stone-800 bg-stone-950/50',
-                          )}
-                        >
-                          <span className="font-mono text-[10px] tracking-widest text-amber-800">
-                            {String(seat.seatIndex + 1).padStart(2, '0')}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-xs text-stone-300">
-                            {seat.name}
-                            {isSelf && <span className="ml-1 text-amber-400">（你）</span>}
-                          </span>
-                          {general ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">
-                              <Check className="h-3 w-3" />
-                              {general.nameCn}
-                            </span>
-                          ) : (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-700/40 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
-                              {seat.isBot ? 'AI 选择中' : '思考中…'}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* --------------------------------------------------------------- playing */}
-            {(room.status === 'playing' || room.status === 'finished') && (
-              <section className="rounded-2xl border border-emerald-900/40 bg-gradient-to-b from-emerald-950/25 via-[#0d110d]/40 to-transparent p-10 text-center">
-                <Swords className="mx-auto h-10 w-10 text-emerald-300/90" />
-                <h2 className="mt-4 font-serif text-2xl font-bold tracking-[0.2em] text-emerald-100">
-                  {room.status === 'finished' ? '本局已结束' : '对局已开始'}
-                </h2>
-                <p className="mt-2 text-sm text-stone-400">
-                  {room.status === 'finished'
-                    ? '返回大厅可重新创建房间，或前往沙盒复盘。'
-                    : maskedState
-                      ? '牌桌数据已就绪，即将自动进入牌桌。'
-                      : '等待牌桌数据同步…'}
-                </p>
-                {room.status === 'playing' && (
-                  <button
-                    type="button"
-                    onClick={() => setActivePage('table')}
-                    disabled={!maskedState}
-                    className={cx('mt-6', PRIMARY_BUTTON)}
-                  >
-                    <Play className="h-4 w-4" />
-                    {maskedState ? '进入牌桌' : '等待同步'}
-                  </button>
-                )}
-              </section>
-            )}
-          </div>
-        ) : (
-          <>
-            {/* ---------------------------------------------------------- lobby home */}
-            <section className="mb-8">
-              <p className="text-[10px] uppercase tracking-[0.55em] text-amber-700/80">
-                Gathering of Heroes
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-bold tracking-[0.16em] text-amber-100 sm:text-4xl">
-                入席 · 共赴天命
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500">
-                创建一局属于自己的三国牌桌，邀请好友，或以 AI 补位即刻开战。每一张牌的去向，都由你与规则宪章共同决定。
-              </p>
-            </section>
-
-            <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-              {/* Entry card */}
-              <section className="rounded-2xl border border-amber-900/40 bg-gradient-to-b from-[#17120b] via-[#100d08] to-[#0b0907] p-6 shadow-[0_30px_90px_-55px_rgba(245,190,80,0.7)]">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-amber-700/50 bg-amber-500/10 text-amber-300">
-                    <Swords className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-serif text-lg font-semibold tracking-wide text-amber-100">
-                      设置你的名号
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-stone-500">
-                      昵称会显示在房间席位与牌桌上，可随时修改。
-                    </p>
-                  </div>
-                </div>
-
-                <label className="mt-5 block">
-                  <span className="mb-1.5 block text-[11px] font-medium tracking-wider text-stone-400">
-                    玩家昵称
-                  </span>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-600" />
-                    <input
-                      value={nickname}
-                      onChange={(event) => handleNicknameChange(event.target.value)}
-                      maxLength={16}
-                      placeholder="例如：卧龙先生"
-                      className={cx(INPUT_BASE, 'pl-10')}
-                      aria-label="玩家昵称"
-                    />
-                  </div>
-                </label>
-
-                <div className="my-6 h-px bg-gradient-to-r from-transparent via-amber-900/50 to-transparent" />
-
-                <div>
-                  <h4 className="font-serif text-base font-semibold tracking-wide text-amber-100">
-                    创建房间
-                  </h4>
-                  <p className="mt-0.5 text-[11px] text-stone-500">
-                    选择模式与人数后生成 6 位房间码。
-                  </p>
-
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {CREATE_MODES.map((mode) => {
-                      const active = createMode === mode.id;
-                      return (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          onClick={() => setCreateMode(mode.id)}
-                          aria-pressed={active}
-                          className={cx(
-                            'rounded-xl border px-3.5 py-2.5 text-left transition',
-                            active
-                              ? 'border-amber-400/70 bg-amber-500/15 shadow-[0_0_26px_-10px_rgba(245,190,80,0.8)]'
-                              : 'border-stone-700/70 bg-stone-900/50 hover:border-amber-700/60',
-                          )}
-                        >
-                          <span
-                            className={cx(
-                              'block text-sm font-semibold tracking-wide',
-                              active ? 'text-amber-100' : 'text-stone-300',
-                            )}
+                      ) : (
+                        rooms.map((entry) => (
+                          <div
+                            key={entry.roomId}
+                            className="flex items-center justify-between rounded-xl border border-current/15 px-3 py-1.5 text-xs"
                           >
-                            {mode.label}
-                          </span>
-                          <span className="mt-0.5 block text-[10px] text-stone-500">{mode.hint}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-4">
-                    <span className="mb-1.5 block text-[11px] font-medium tracking-wider text-stone-400">
-                      房间人数
-                    </span>
-                    <div className="grid grid-cols-7 gap-1.5">
-                      {PLAYER_COUNTS.map((count) => {
-                        const active = createMaxPlayers === count;
-                        return (
-                          <button
-                            key={count}
-                            type="button"
-                            onClick={() => setCreateMaxPlayers(count)}
-                            aria-pressed={active}
-                            className={cx(
-                              'rounded-lg border py-2 font-mono text-xs transition',
-                              active
-                                ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
-                                : 'border-stone-700/70 bg-stone-900/50 text-stone-400 hover:border-amber-700/60 hover:text-amber-200',
-                            )}
-                          >
-                            {count}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCreateRoom}
-                    disabled={!canCreate}
-                    className={cx('mt-5 w-full', PRIMARY_BUTTON)}
-                  >
-                    <Crown className="h-4 w-4" />
-                    创建房间
-                  </button>
-                  {!canCreate && (
-                    <p className="mt-2 text-center text-[10px] text-stone-600">
-                      请先填写玩家昵称
-                    </p>
-                  )}
-                </div>
-
-                <div className="my-6 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-stone-800" />
-                  <span className="text-[10px] uppercase tracking-[0.35em] text-stone-600">或</span>
-                  <span className="h-px flex-1 bg-stone-800" />
-                </div>
-
-                <div>
-                  <h4 className="font-serif text-base font-semibold tracking-wide text-amber-100">
-                    加入房间
-                  </h4>
-                  <p className="mt-0.5 text-[11px] text-stone-500">
-                    输入房主分享的 6 位房间码。
-                  </p>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                    <input
-                      value={joinCode}
-                      onChange={(event) =>
-                        setJoinCode(
-                          event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
-                        )
-                      }
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && codeValid && canJoin) handleJoinRoom(joinCode);
-                      }}
-                      maxLength={6}
-                      placeholder="ABC123"
-                      aria-label="6 位房间码"
-                      spellCheck={false}
-                      className={cx(
-                        INPUT_BASE,
-                        'font-mono text-center text-base tracking-[0.5em] uppercase placeholder:tracking-[0.3em]',
-                      )}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleJoinRoom(joinCode)}
-                      disabled={!codeValid || !canJoin}
-                      className={cx('shrink-0 sm:w-36', GHOST_BUTTON)}
-                    >
-                      <LogIn className="h-4 w-4" />
-                      加入房间
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              {/* Public room list */}
-              <section className="flex min-h-[420px] flex-col rounded-2xl border border-amber-900/30 bg-gradient-to-b from-[#13100a] to-[#0b0907] p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-serif text-lg font-semibold tracking-wide text-amber-100">
-                      公开房间
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-stone-500">
-                      每 {ROOM_POLL_INTERVAL_MS / 1000} 秒自动刷新
-                    </p>
-                    {!canJoin && (
-                      <p className="mt-1 text-[10px] text-amber-600/80">填写昵称后可一键加入</p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void loadRooms()}
-                    disabled={roomsLoading}
-                    aria-label="刷新公开房间列表"
-                    className="rounded-lg border border-stone-700 bg-stone-900/60 p-2 text-stone-400 transition hover:border-amber-700/60 hover:text-amber-200 disabled:opacity-50"
-                  >
-                    <RefreshCw className={cx('h-4 w-4', roomsLoading && 'animate-spin')} />
-                  </button>
-                </div>
-
-                {roomsError && (
-                  <p className="mt-3 rounded-lg border border-amber-900/40 bg-amber-950/20 px-3 py-2 text-[11px] leading-relaxed text-amber-500/80">
-                    {roomsError}
-                  </p>
-                )}
-
-                <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
-                  {rooms.length === 0 ? (
-                    <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-stone-800/80 bg-stone-950/20 px-6 py-10 text-center">
-                      <Swords className="h-8 w-8 text-stone-700" />
-                      <p className="text-xs text-stone-500">
-                        {roomsLoading ? '正在读取房间列表…' : '暂无公开房间'}
-                      </p>
-                      <p className="text-[10px] text-stone-600">
-                        创建一个房间，或邀请好友输入你的房间码。
-                      </p>
-                    </div>
-                  ) : (
-                    rooms.map((entry) => {
-                      const statusMeta = ROOM_STATUS_META[entry.status];
-                      const full = entry.playerCount >= entry.maxPlayers;
-                      const joinable = entry.status === 'lobby' && !full;
-                      return (
-                        <div
-                          key={`${entry.roomId}-${entry.code}`}
-                          className="rounded-xl border border-stone-800/80 bg-stone-950/50 p-3 transition hover:border-amber-800/60"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className="rounded-lg border border-amber-800/50 bg-amber-500/10 px-2 py-1 font-mono text-xs tracking-[0.2em] text-amber-200">
-                                {entry.code}
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-bold tracking-wider">{entry.code}</span>
+                              <span className="opacity-70">{MODE_LABELS[entry.mode] ?? entry.mode}</span>
+                              <span className="tabular-nums opacity-70">
+                                {entry.playerCount}/{entry.maxPlayers}人
                               </span>
-                              <span
-                                className={cx(
-                                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]',
-                                  statusMeta.className,
-                                )}
-                              >
-                                <span className={cx('h-1.5 w-1.5 rounded-full', statusMeta.dot)} />
-                                {statusMeta.label}
-                              </span>
+                              {entry.hostName && (
+                                <span className="opacity-55">房主：{entry.hostName}</span>
+                              )}
                             </div>
                             <button
                               type="button"
+                              disabled={entry.status !== 'lobby'}
                               onClick={() => handleJoinRoom(entry.code)}
-                              disabled={!joinable || !canJoin}
-                              className={cx(
-                                'shrink-0 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition',
-                                joinable && canJoin
-                                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                                  : 'cursor-not-allowed border-stone-800 bg-stone-900/60 text-stone-600',
-                              )}
+                              className="u3k-btn-wood cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
                             >
-                              {full ? '已满' : entry.status === 'lobby' ? '加入' : '不可加入'}
+                              {entry.status === 'lobby' ? '入座' : '对局中'}
                             </button>
                           </div>
-                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500">
-                            <span className="inline-flex items-center gap-1">
-                              <Swords className="h-3 w-3" />
-                              {modeLabel(entry.mode)}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Users className="h-3 w-3" />
-                              {entry.playerCount}/{entry.maxPlayers}
-                            </span>
-                            {entry.hostName && <span>房主 · {entry.hostName}</span>}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        ))
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </section>
-            </div>
 
-            {/* ------------------------------------------------------- quick sandbox */}
-            <section className="mt-6 flex flex-col gap-4 rounded-2xl border border-amber-800/30 bg-gradient-to-r from-amber-950/25 via-[#131009] to-transparent p-5 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-600/40 bg-amber-500/10 text-amber-300">
-                  <Sparkles className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold tracking-wide text-amber-100">
-                    单机试玩 · 规则沙盒
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500">
-                    本地零延迟引擎，内置 AI 对手与预设场景，随时回退任意一步重新推演。
-                  </p>
+                {/* Right 7 cols: Tactile Physical Tabletop Spread of Real 《U三国》 Cards */}
+                <div className="col-span-7 flex flex-col items-center justify-center">
+                  <div className="relative flex flex-col items-center">
+                    <p className="u3k-serif mb-6 text-xs tracking-[0.42em] opacity-65">
+                      悬停可赏实卡 · 点击武将牌可览超清卡面与技能
+                    </p>
+
+                    {/* Upper arc: 4 Iconic Physical General Cards laid out on the table */}
+                    <div className="relative flex items-end justify-center gap-4">
+                      {SHOWCASE_GENERALS.map((slug, idx) => {
+                        const info = GENERAL_MAP[slug];
+                        if (!info) return null;
+                        const rot = (idx - 1.5) * 6;
+                        const dy = Math.abs(idx - 1.5) * 10;
+                        return (
+                          <motion.button
+                            key={slug}
+                            type="button"
+                            whileHover={{ y: -22, scale: 1.12, rotate: 0, zIndex: 30 }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+                            onMouseEnter={() => playSoundFx('select')}
+                            onClick={() => {
+                              playSoundFx('flip');
+                              setPreviewGeneral(info);
+                            }}
+                            style={{ rotate: rot, y: dy }}
+                            className="relative cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                            title={`点击查看 ${info.nameCn} 超清实体武将牌`}
+                          >
+                            <img
+                              src={getGeneralCardUrl(slug, '1x')}
+                              alt={info.nameCn}
+                              draggable={false}
+                              className="u3k-phys-card h-[218px] w-[156px] object-contain"
+                            />
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Lower cluster: Real 3D-Thickness Card Deck + Scattered Hand Cards */}
+                    <div className="mt-8 flex items-center justify-center gap-10">
+                      {/* 3D Stacked Deck */}
+                      <div className="relative h-[128px] w-[92px]">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                          <div
+                            key={i}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-[8px]"
+                            style={{
+                              transform: `translateY(${-i * 1.8}px)`,
+                              background: i % 2 === 0 ? 'var(--u3k-deck-edge-a)' : 'var(--u3k-deck-edge-b)',
+                              border: '1px solid rgba(90,66,36,0.35)',
+                            }}
+                          />
+                        ))}
+                        <img
+                          src={cardBackUrl}
+                          alt="U三国牌堆"
+                          draggable={false}
+                          className="u3k-phys-card absolute inset-0 h-full w-full object-contain"
+                          style={{ transform: 'translateY(-15px)' }}
+                        />
+                      </div>
+
+                      {/* Fanned Iconic Action & Basic Cards */}
+                      <div className="relative flex items-center">
+                        {SHOWCASE_HAND_CARDS.map((card, i) => {
+                          const rot = (i - 2) * 8;
+                          return (
+                            <motion.img
+                              key={card.defId}
+                              src={resolveAsset(assetBaseUrl, card.assetPaths.webp1x)}
+                              alt={card.nameCn}
+                              draggable={false}
+                              whileHover={{ y: -18, scale: 1.18, rotate: 0, zIndex: 30 }}
+                              transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                              style={{ rotate: rot, marginLeft: i === 0 ? 0 : -26 }}
+                              className="u3k-phys-card relative h-[132px] w-[94px] cursor-pointer object-contain"
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* VIEW B: 圆桌入座等候房 (room.status === 'lobby')               */}
+            {/* ------------------------------------------------------------- */}
+            {room && room.status === 'lobby' && (
+              <div className="relative z-10 h-full w-full">
+                {/* Round-table seat mats arranged in a physical circle */}
+                {waitingSeatPositions(room.config.maxPlayers).map((pos, idx) => {
+                  const seat = room.seats[idx];
+                  return (
+                    <div
+                      key={idx}
+                      className="absolute -translate-x-1/2 -translate-y-1/2"
+                      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                    >
+                      {seat ? (
+                        <div
+                          className={`u3k-tray flex w-48 items-center gap-3 rounded-2xl p-2.5 ${
+                            seat.playerId === selfPlayerId ? 'ring-2 ring-amber-500' : ''
+                          }`}
+                        >
+                          <img
+                            src={cardBackUrl}
+                            alt="已入座"
+                            draggable={false}
+                            className="u3k-phys-card h-16 w-11 shrink-0 object-contain"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1">
+                              {seat.isHost && (
+                                <Crown className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-label="房主" />
+                              )}
+                              {seat.isBot && (
+                                <Bot className="h-3.5 w-3.5 shrink-0 opacity-65" aria-label="AI" />
+                              )}
+                              <span className="u3k-serif truncate text-sm font-bold">{seat.name}</span>
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  seat.ready
+                                    ? 'bg-emerald-700 text-emerald-50'
+                                    : 'bg-stone-600 text-stone-100'
+                                }`}
+                              >
+                                {seat.ready ? '已准备' : '未准备'}
+                              </span>
+                              {seat.playerId === selfPlayerId && (
+                                <span className="text-[10px] opacity-65">（你）</span>
+                              )}
+                            </div>
+                          </div>
+                          {isHost && seat.isBot && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playSoundFx('chip');
+                                removeBot(seat.playerId);
+                              }}
+                              title="移出该 AI"
+                              className="u3k-plaque cursor-pointer rounded-lg p-1.5 opacity-70 transition hover:text-rose-600 hover:opacity-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="u3k-stitch-frame flex h-20 w-44 flex-col items-center justify-center gap-1.5 rounded-2xl px-3 text-center">
+                          <span className="text-[11px] opacity-55">空席 #{idx + 1}</span>
+                          {isHost && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playSoundFx('card');
+                                addBot();
+                              }}
+                              className="u3k-plaque inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition hover:brightness-105"
+                            >
+                              <Plus className="h-3 w-3" aria-hidden="true" />
+                              添加 AI
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Center of Waiting Table: Room Code Plaque + Start Controls */}
+                <div className="u3k-tray absolute left-1/2 top-1/2 z-20 flex w-[380px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3.5 rounded-3xl p-6 text-center">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs opacity-65">房间号</span>
+                    <span className="font-mono text-2xl font-black tracking-[0.22em]">
+                      {room.code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCode(room.code)}
+                      className="u3k-plaque inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium"
+                    >
+                      {copiedCode ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                      {copiedCode ? '已复制' : '复制'}
+                    </button>
+                  </div>
+
+                  {/* Host mode & seat count quick switches */}
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {CREATE_MODES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={!isHost}
+                        onClick={() => {
+                          playSoundFx('select');
+                          updateRoomConfig({
+                            mode: m.id,
+                            ...(m.id === 'identity_team' && room.config.maxPlayers < 4
+                              ? { maxPlayers: 4 }
+                              : {}),
+                          });
+                        }}
+                        className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                          room.config.mode === m.id
+                            ? 'u3k-btn-wood'
+                            : 'u3k-plaque opacity-70 hover:opacity-100'
+                        } ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                    <span className="u3k-plaque rounded-lg px-2.5 py-1 text-xs tabular-nums">
+                      {room.seats.length} / {room.config.maxPlayers} 席
+                    </span>
+                  </div>
+
+                  {/* Action CTAs */}
+                  <div className="flex w-full items-center justify-center gap-2.5 pt-1">
+                    {selfSeat && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSoundFx('chip');
+                          setReady(!selfSeat.ready);
+                        }}
+                        className={`cursor-pointer rounded-xl px-5 py-2.5 text-xs font-bold transition hover:brightness-110 ${
+                          selfSeat.ready ? 'u3k-plaque ring-2 ring-emerald-500/70' : 'u3k-btn-wood'
+                        }`}
+                      >
+                        {selfSeat.ready ? '取消准备' : '准备就绪'}
+                      </button>
+                    )}
+
+                    {isHost && (
+                      <button
+                        type="button"
+                        disabled={room.seats.length < 2 || !room.seats.every((s) => s.ready)}
+                        onClick={() => {
+                          playSoundFx('flip');
+                          startSelectGeneral();
+                        }}
+                        className="u3k-btn-accent inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-black tracking-wider transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        发候选武将牌
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Secondary room tools */}
+                  <div className="flex items-center gap-3 border-t border-current/15 pt-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setPolicyDrawerOpen(true)}
+                      className="u3k-plaque inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 font-medium transition hover:brightness-105"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      边界规则与覆盖包
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        quickStartRef.current.active = false;
+                        leaveRoom();
+                      }}
+                      className="u3k-plaque inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 font-medium transition hover:text-rose-600"
+                    >
+                      <DoorOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      离开房间
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ------------------------------------------------------------- */}
+            {/* VIEW C: 桌面翻牌选将舞台 (room.status === 'selecting_general') */}
+            {/* ------------------------------------------------------------- */}
+            {room && room.status === 'selecting_general' && (
+              <div className="relative z-10 h-full w-full">
+                <GeneralFlipDraftStage
+                  room={room}
+                  selfPlayerId={selfPlayerId}
+                  assetBaseUrl={assetBaseUrl}
+                  onSelectGeneral={selectGeneral}
+                  onLeaveRoom={leaveRoom}
+                />
+              </div>
+            )}
+
+            {/* VIEW D: Match already running fallback */}
+            {room && room.status === 'playing' && (
+              <div className="relative z-10 flex h-full flex-col items-center justify-center gap-4">
+                <Sparkles className="h-8 w-8 text-amber-500" aria-hidden="true" />
+                <p className="u3k-serif text-lg font-bold tracking-wider">牌局已展开</p>
+                <button
+                  type="button"
+                  onClick={() => setActivePage('table')}
+                  className="u3k-btn-accent inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold"
+                >
+                  <Swords className="h-4 w-4" aria-hidden="true" />
+                  回到牌桌
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Collapsible Advanced Policy & RulePack Drawer in Waiting Room */}
+      <AnimatePresence>
+        {policyDrawerOpen && room && (
+          <div
+            className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+            onClick={() => setPolicyDrawerOpen(false)}
+          >
+            <motion.aside
+              initial={{ x: 460 }}
+              animate={{ x: 0 }}
+              exit={{ x: 460 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+              onClick={(e) => e.stopPropagation()}
+              className="u3k-tray flex h-full w-[480px] max-w-[92vw] flex-col gap-4 overflow-y-auto p-5"
+            >
+              <div className="flex items-center justify-between border-b border-current/15 pb-3">
+                <div>
+                  <h3 className="u3k-serif text-base font-bold">边界规则与自定义规则包</h3>
+                  <p className="text-[11px] opacity-70">
+                    {isHost ? '房主修改会实时同步给同桌所有玩家' : '当前为只读查看（仅房主可修改）'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPolicyDrawerOpen(false)}
+                  className="u3k-plaque cursor-pointer rounded-lg p-1.5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <PolicyConfigPanel
+                policy={room.config.policy}
+                readOnly={!isHost}
+                onChange={isHost ? handlePolicyPatch : () => undefined}
+                onApplyPreset={isHost ? handleApplyPreset : undefined}
+              />
+
+              {isHost && (
+                <RulePackExporter
+                  onApplyOverlay={(ov) =>
+                    updateRoomConfig({
+                      customOverlayJson: JSON.stringify(ov),
+                      ...(ov.policyOverrides
+                        ? {
+                            policy: {
+                              ...room.config.policy,
+                              ...ov.policyOverrides,
+                              presetName: ov.policyOverrides.presetName ?? 'custom',
+                            },
+                          }
+                        : {}),
+                    })
+                  }
+                />
+              )}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Showcase 2x General Card Preview Modal */}
+      <AnimatePresence>
+        {previewGeneral && (
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-6 backdrop-blur-[2px]"
+            onClick={() => setPreviewGeneral(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              onClick={(e) => e.stopPropagation()}
+              className="u3k-tray relative flex max-w-2xl items-center gap-6 rounded-3xl p-6"
+            >
               <button
                 type="button"
-                onClick={() => openSandbox(true)}
-                className={cx('sm:ml-auto', GHOST_BUTTON)}
+                onClick={() => setPreviewGeneral(null)}
+                className="u3k-plaque absolute right-4 top-4 cursor-pointer rounded-full p-1.5"
               >
-                <Play className="h-4 w-4" />
-                立即体验
+                <X className="h-4 w-4" />
               </button>
-            </section>
-          </>
+              <img
+                src={getGeneralCardUrl(previewGeneral.slug, '2x')}
+                alt={previewGeneral.nameCn}
+                draggable={false}
+                className="u3k-phys-card-lift max-h-[64vh] w-[250px] shrink-0 object-contain"
+              />
+              <div className="space-y-3 pr-4">
+                <div>
+                  <p className="text-xs opacity-65">
+                    {previewGeneral.serial} · {previewGeneral.factionCn}势力
+                  </p>
+                  <h3 className="u3k-serif text-2xl font-black">
+                    {previewGeneral.nameCn}
+                    <span className="ml-2 text-sm font-normal opacity-70">
+                      {previewGeneral.titleCn}
+                    </span>
+                  </h3>
+                </div>
+                <div className="space-y-2 border-t border-current/15 pt-3">
+                  {previewGeneral.skills.map((skill) => (
+                    <div key={skill.id} className="u3k-plaque rounded-xl p-3">
+                      <span className="u3k-serif text-xs font-bold">【{skill.name}】</span>
+                      <span className="ml-1.5 text-[10px] opacity-70">
+                        {SKILL_TYPE_LABELS[skill.type]}
+                      </span>
+                      <p className="mt-1 text-xs leading-relaxed opacity-85">{skill.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </div>
         )}
-      </main>
+      </AnimatePresence>
     </div>
   );
 }

@@ -57,6 +57,7 @@ import {
   type LongdanMode,
 } from '../components/LongdanChoiceModal';
 import { ActionLog } from '../components/ActionLog';
+import { TableSkinToggle } from '../components/TableSkinToggle';
 import { ScenarioBuilder, type ScenarioConfig } from '../components/ScenarioBuilder';
 import InteractionMatrixView from '../components/InteractionMatrixView';
 import PolicyConfigPanel, { type PolicyPresetId } from '../components/PolicyConfigPanel';
@@ -562,43 +563,38 @@ export function SandboxPage() {
   const alert = notice ?? (store.sandboxError ? { tone: 'err' as const, text: store.sandboxError } : null);
 
   return (
-    <div className="min-h-dvh bg-slate-950 text-amber-50">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(120,53,15,0.28),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(2,6,23,0.98),rgba(2,6,23,1))]"
-      />
-
+    <div className="u3k-room min-h-dvh">
       {/* ------------------------------------------------------------ toolbar */}
-      <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-slate-950/95 backdrop-blur">
+      <header className="u3k-plaque-strong sticky top-0 z-40 border-b border-current/15 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1800px] flex-wrap items-center gap-2 px-3 py-2">
           <button
             type="button"
             onClick={() => store.setActivePage('lobby')}
-            className={TOOLBAR_BUTTON_CLASS}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition hover:brightness-105"
           >
             <Home className="h-3.5 w-3.5" aria-hidden="true" />
             返回大厅
           </button>
 
-          <span className="hidden items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs font-semibold text-amber-200 sm:inline-flex">
+          <span className="u3k-btn-wood u3k-serif hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold sm:inline-flex">
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             规则调试沙盒
           </span>
 
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300">
-            <Eye className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-            <span className="text-slate-500">视角</span>
+          <label className="u3k-plaque inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs">
+            <Eye className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+            <span className="opacity-65">视角</span>
             <select
               value={viewer ?? GOD_VIEW_ID}
               onChange={(event) => handleViewerChange(event.target.value)}
-              className="max-w-[9rem] bg-transparent text-xs text-slate-100 outline-none"
+              className="max-w-[9rem] bg-transparent text-xs font-semibold outline-none"
               aria-label="切换沙盒视角"
             >
-              <option value={GOD_VIEW_ID} className="bg-slate-900">
+              <option value={GOD_VIEW_ID} className="bg-stone-900 text-amber-50">
                 上帝视角
               </option>
               {players.map((player) => (
-                <option key={player.id} value={player.id} className="bg-slate-900">
+                <option key={player.id} value={player.id} className="bg-stone-900 text-amber-50">
                   {player.name}
                   {player.general ? ` · ${player.general.nameCn}` : ''}
                 </option>
@@ -610,7 +606,7 @@ export function SandboxPage() {
             type="button"
             onClick={handleUndo}
             disabled={store.sandboxHistory.length === 0}
-            className={TOOLBAR_BUTTON_CLASS}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
             title="回退到上一个操作前"
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -621,7 +617,7 @@ export function SandboxPage() {
             type="button"
             onClick={handleAiStep}
             disabled={!sandboxState}
-            className={TOOLBAR_BUTTON_CLASS}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
             title="让 AI 为当前需要行动的玩家执行一步"
           >
             <Bot className="h-3.5 w-3.5" aria-hidden="true" />
@@ -632,22 +628,20 @@ export function SandboxPage() {
             type="button"
             onClick={handleReset}
             disabled={!sandboxState}
-            className={TOOLBAR_BUTTON_CLASS}
+            className="u3k-plaque inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
             title="按当前场景重新开局"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             重置当前局
           </button>
 
-          <div className="ml-auto flex items-center gap-2 text-[11px] text-slate-500">
-            <span className="rounded border border-slate-700 px-1.5 py-0.5 tabular-nums">
-              种子 {sandboxState?.seed ?? '—'}
-            </span>
-            <span className="rounded border border-slate-700 px-1.5 py-0.5 tabular-nums">
-              第 {view?.turnNumber ?? 0} 回合
+          <div className="ml-auto flex items-center gap-2 text-[11px]">
+            <TableSkinToggle />
+            <span className="u3k-plaque rounded-lg px-2 py-1 tabular-nums">
+              种子 {sandboxState?.seed ?? '—'} · 第 {view?.turnNumber ?? 0} 回合
             </span>
             {view?.waitingForPlayerId && (
-              <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-amber-200">
+              <span className="u3k-btn-wood rounded-lg px-2 py-1 font-semibold">
                 等待 {waitingPlayer?.name ?? view.waitingForPlayerId}
               </span>
             )}
@@ -847,152 +841,132 @@ export function SandboxPage() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-700/70 bg-slate-950/60 p-3 shadow-lg">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
-              <span>牌桌座位（主视角在下方操作区）</span>
-              <span>
-                当前行动：
-                <span className="text-amber-200">{currentPlayer?.name ?? '—'}</span>
-              </span>
-            </div>
-            {view ? (
-              <SeatRing
-                players={players}
-                currentPlayerId={view.currentPlayerId}
-                waitingForPlayerId={view.waitingForPlayerId}
-                viewerId={viewer}
-                assetBaseUrl={assetBaseUrl}
-                onCatchWushuang={handleCatchWushuang}
-                onInspectGeneral={setInspectGeneral}
-              />
-            ) : (
-              <p className="rounded-xl border border-dashed border-slate-700 px-4 py-6 text-center text-xs text-slate-500">
-                沙盒尚未初始化…
-              </p>
-            )}
-          </div>
+          {/* Physical Tabletop Preview Stage inside Sandbox */}
+          <div className="u3k-table-rail rounded-[28px] p-3">
+            <div className="u3k-table-surface relative space-y-5 overflow-visible rounded-[20px] px-5 py-5">
+              <div aria-hidden="true" className="u3k-table-grain pointer-events-none absolute inset-0 rounded-[20px]" />
+              <div aria-hidden="true" className="u3k-stitch-frame pointer-events-none absolute inset-3 rounded-[14px]" />
 
-          <div className="rounded-2xl border border-slate-700/70 bg-slate-950/50 px-3 py-4 shadow-lg">
-            {view ? (
-              <BaseCardArea
-                baseCard={view.baseCard}
-                challenge={view.challenge}
-                direction={view.direction}
-                deckCount={view.deckCount}
-                discardCount={view.discardCount}
-                cardBackPath={CARD_BACK_ASSET.webp1x}
-                assetBaseUrl={assetBaseUrl}
-                canDraw={canDraw}
-                canDeclareWushuang={canDeclareWushuang}
-                onDraw={handleDraw}
-                onDeclareWushuang={handleDeclareWushuang}
-              />
-            ) : (
-              <p className="py-8 text-center text-xs text-slate-500">等待沙盒状态…</p>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-slate-700/70 bg-slate-950/60 p-3 shadow-lg">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">
-                {viewer ? `视角：${viewerPlayer?.name ?? viewer}` : '上帝视角'}
-              </span>
-              {viewerPlayer?.general && (
-                <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-200">
-                  {viewerPlayer.general.nameCn} · {viewerPlayer.general.factionCn}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="u3k-plaque rounded-lg px-2.5 py-1 font-medium">
+                  实景牌桌预览（当前行动：<strong>{currentPlayer?.name ?? '—'}</strong>）
                 </span>
-              )}
-              {viewerPlayer?.isChained && (
-                <span className="rounded bg-zinc-600/70 px-1.5 py-0.5 text-zinc-100">横置</span>
-              )}
-              {viewerPlayer?.hasLightning && (
-                <span className="rounded bg-violet-600/80 px-1.5 py-0.5 text-violet-50">闪电</span>
-              )}
-              {viewerPlayer?.isFlipped && (
-                <span className="rounded bg-slate-700 px-1.5 py-0.5 text-slate-200">翻面</span>
-              )}
-              {viewerPlayer && (
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-amber-200">
-                  手牌 {viewerPlayer.handCount}
-                </span>
-              )}
-              {viewerPlayer?.wushuangDeclared && (
-                <span className="rounded bg-fuchsia-700/80 px-1.5 py-0.5 text-fuchsia-50">
-                  无双已宣告
-                </span>
-              )}
-            </div>
-
-            {view?.waitingForPlayerId && view.waitingForPlayerId !== viewer && (
-              <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
-                等待 <span className="font-semibold">{waitingPlayer?.name ?? view.waitingForPlayerId}</span>
-                {pendingPrompt && ` 执行「${PROMPT_LABELS[pendingPrompt.kind]}」`}
-                {viewer === null && ' — 切换到该玩家视角即可亲自操作'}
-              </div>
-            )}
-
-            {turnPrompt && (
-              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2">
-                <span className="text-xs font-semibold text-amber-200">回合行动</span>
-                <span className="text-[11px] text-amber-100/70">{turnPrompt.description}</span>
-                <div className="ml-auto flex flex-wrap gap-1">
-                  {turnPrompt.activatableSkills.map((skill) => (
-                    <button
-                      key={skill.skillId}
-                      type="button"
-                      onClick={() => handleActivateSkill(skill.skillId)}
-                      title={skill.desc}
-                      className="rounded-lg border border-violet-400/50 bg-violet-500/15 px-2 py-1 text-[10px] font-semibold text-violet-100 hover:bg-violet-500/25"
-                    >
-                      {skill.name}
-                    </button>
-                  ))}
-                  {turnPrompt.canDraw && !turnPrompt.canPass ? (
-                    <button
-                      type="button"
-                      onClick={handleDraw}
-                      className="rounded-lg border border-sky-400/60 bg-sky-500/15 px-2 py-1 text-[10px] font-semibold text-sky-100 hover:bg-sky-500/25"
-                    >
-                      摸 1 张并结束
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleEndTurn}
-                      disabled={!turnPrompt.canPass}
-                      className="rounded-lg border border-slate-600 bg-slate-800/80 px-2 py-1 text-[10px] text-slate-200 hover:border-amber-400/60 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      结束回合
-                    </button>
-                  )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="u3k-plaque rounded-lg px-2.5 py-1 font-medium">
+                    {viewer ? `视角：${viewerPlayer?.name ?? viewer}` : '上帝视角'}
+                    {viewerPlayer?.general ? ` · ${viewerPlayer.general.nameCn}` : ''}
+                    {viewerPlayer ? `（手牌 ${viewerPlayer.handCount}）` : ''}
+                  </span>
                 </div>
               </div>
-            )}
 
-            {viewerPlayer ? (
-              <div className="mt-2">
-                <CardHand
-                  cards={selfHand}
-                  playableUids={playableUids}
-                  playableCombos={playableCombos}
-                  assetBaseUrl={assetBaseUrl}
-                  disabled={!handEnabled}
-                  onPlayCard={handlePlayCard}
-                  onPlayCombo={handlePlayCombo}
-                />
+              <div className="relative z-10">
+                {view ? (
+                  <SeatRing
+                    players={players}
+                    currentPlayerId={view.currentPlayerId}
+                    waitingForPlayerId={view.waitingForPlayerId}
+                    viewerId={viewer}
+                    assetBaseUrl={assetBaseUrl}
+                    direction={view.direction}
+                    mode={view.mode}
+                    layout="row"
+                    onCatchWushuang={handleCatchWushuang}
+                    onInspectGeneral={setInspectGeneral}
+                  />
+                ) : (
+                  <p className="py-6 text-center text-xs opacity-60">沙盒尚未初始化…</p>
+                )}
               </div>
-            ) : (
-              <p className="mt-3 rounded-lg border border-dashed border-slate-700 px-3 py-6 text-center text-[11px] leading-relaxed text-slate-500">
-                当前为上帝视角，可观察全部手牌与提示。
-                <br />
-                在顶部「视角」下拉中选择一名玩家，即可亲自出牌 / 响应。
-              </p>
-            )}
+
+              <div className="relative z-10 py-3">
+                {view ? (
+                  <BaseCardArea
+                    baseCard={view.baseCard}
+                    challenge={view.challenge}
+                    direction={view.direction}
+                    deckCount={view.deckCount}
+                    discardCount={view.discardCount}
+                    cardBackPath={CARD_BACK_ASSET.webp1x}
+                    assetBaseUrl={assetBaseUrl}
+                    topDiscard={view.topDiscard}
+                    canDraw={canDraw}
+                    canDeclareWushuang={canDeclareWushuang}
+                    onDraw={handleDraw}
+                    onDeclareWushuang={handleDeclareWushuang}
+                  />
+                ) : (
+                  <p className="py-8 text-center text-xs opacity-60">等待沙盒状态…</p>
+                )}
+              </div>
+
+              {view?.waitingForPlayerId && view.waitingForPlayerId !== viewer && (
+                <div className="u3k-tray relative z-10 mx-auto max-w-lg rounded-xl px-4 py-2 text-center text-xs">
+                  等待 <strong>{waitingPlayer?.name ?? view.waitingForPlayerId}</strong>
+                  {pendingPrompt && ` 执行「${PROMPT_LABELS[pendingPrompt.kind]}」`}
+                  {viewer === null && ' — 在顶部切换至该玩家视角即可亲自操作'}
+                </div>
+              )}
+
+              {turnPrompt && (
+                <div className="u3k-tray relative z-10 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2.5 text-xs">
+                  <span className="u3k-serif font-bold">回合行动</span>
+                  <span className="opacity-75">{turnPrompt.description}</span>
+                  <div className="ml-auto flex flex-wrap gap-1.5">
+                    {turnPrompt.activatableSkills.map((skill) => (
+                      <button
+                        key={skill.skillId}
+                        type="button"
+                        onClick={() => handleActivateSkill(skill.skillId)}
+                        title={skill.desc}
+                        className="u3k-btn-wood cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold"
+                      >
+                        {skill.name}
+                      </button>
+                    ))}
+                    {turnPrompt.canDraw && !turnPrompt.canPass ? (
+                      <button
+                        type="button"
+                        onClick={handleDraw}
+                        className="u3k-btn-wood cursor-pointer rounded-lg px-3 py-1 text-[11px] font-bold"
+                      >
+                        摸 1 张并结束
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleEndTurn}
+                        disabled={!turnPrompt.canPass}
+                        className="u3k-btn-accent cursor-pointer rounded-lg px-3 py-1 text-[11px] font-bold disabled:opacity-40"
+                      >
+                        结束回合
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="relative z-20">
+                {viewerPlayer ? (
+                  <CardHand
+                    cards={selfHand}
+                    playableUids={playableUids}
+                    playableCombos={playableCombos}
+                    assetBaseUrl={assetBaseUrl}
+                    disabled={!handEnabled}
+                    onPlayCard={handlePlayCard}
+                    onPlayCombo={handlePlayCombo}
+                  />
+                ) : (
+                  <p className="u3k-stitch-frame rounded-xl px-4 py-6 text-center text-xs opacity-70">
+                    当前为上帝视角，可观察全部手牌与提示。在顶部「视角」下拉选择一名玩家即可亲自出牌 / 响应。
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-700/70 bg-slate-950/60 p-3 shadow-lg">
-            <ActionLog logs={view?.recentLogs ?? []} maxHeightClass="max-h-64" />
-          </div>
+          <ActionLog logs={view?.recentLogs ?? []} maxHeightClass="max-h-64" />
         </section>
       </main>
 

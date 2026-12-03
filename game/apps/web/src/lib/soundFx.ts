@@ -1,14 +1,18 @@
 /**
- * Lightweight WebAudio synth for table sound effects.
+ * Realistic tabletop WebAudio foley synthesizer for 《U三国》.
  *
- * Everything is generated on the fly (no audio assets), every browser entry
- * point is guarded, and the mute switch persists in localStorage. Failures
- * (no AudioContext, autoplay policy rejections, storage disabled) are swallowed
- * so a missing sound can never break gameplay.
+ * Generates physical card slides, slaps onto linen/wood, card flips, wooden
+ * chip clacks, metallic chain clinks, thunder cracks, and war drums on the fly
+ * with zero external audio assets. All browser calls are guarded so audio can
+ * never interrupt gameplay.
  */
 
 export type SoundEffectKind =
   | 'card'
+  | 'draw'
+  | 'flip'
+  | 'chip'
+  | 'select'
   | 'sha'
   | 'wushuang'
   | 'lightning'
@@ -22,6 +26,7 @@ type AudioContextCtor = typeof AudioContext;
 
 let audioContext: AudioContext | null = null;
 let masterGain: GainNode | null = null;
+let cachedNoiseBuffer: AudioBuffer | null = null;
 let unlockInstalled = false;
 
 function readStoredMuted(): boolean {
@@ -35,12 +40,10 @@ function readStoredMuted(): boolean {
 
 let muted = readStoredMuted();
 
-/** Whether effects are currently silenced (persisted choice). */
 export function isSoundMuted(): boolean {
   return muted;
 }
 
-/** Toggle/persist the mute switch. Cheap: never touches the AudioContext. */
 export function setSoundMuted(nextMuted: boolean): void {
   muted = nextMuted;
   try {
@@ -48,8 +51,7 @@ export function setSoundMuted(nextMuted: boolean): void {
       localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? '1' : '0');
     }
   } catch {
-    // Storage may be unavailable (private mode, quota) — mute still applies
-    // to the current page session.
+    // Non-fatal in private browsing.
   }
 }
 
@@ -61,11 +63,6 @@ function resolveCtor(): AudioContextCtor | null {
   return ctor ?? null;
 }
 
-/**
- * Browsers keep the context suspended until a user gesture. Installing a single
- * capture-phase unlock lets the first tap/click on the table resume it before
- * any effect is requested.
- */
 function installUnlockHandler(): void {
   if (unlockInstalled || typeof window === 'undefined') return;
   unlockInstalled = true;
@@ -87,10 +84,8 @@ function installUnlockHandler(): void {
 function getContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (audioContext) return audioContext;
-
   const Ctor = resolveCtor();
   if (!Ctor) return null;
-
   try {
     audioContext = new Ctor();
     installUnlockHandler();
@@ -103,8 +98,7 @@ function getContext(): AudioContext | null {
 
 function resumeContext(): Promise<void> {
   const ctx = getContext();
-  if (!ctx) return Promise.resolve();
-  if (ctx.state === 'running') return Promise.resolve();
+  if (!ctx || ctx.state === 'running') return Promise.resolve();
   try {
     return ctx.resume().catch(() => undefined);
   } catch {
@@ -112,256 +106,271 @@ function resumeContext(): Promise<void> {
   }
 }
 
-/** Master bus: gentle gain + limiter so stacked voices never clip. */
 function getMaster(ctx: AudioContext): GainNode {
   if (masterGain && masterGain.context === ctx) return masterGain;
-
   const gain = ctx.createGain();
-  gain.gain.value = 0.8;
-
+  gain.gain.value = 0.85;
   try {
     const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -18;
-    compressor.knee.value = 12;
-    compressor.ratio.value = 4;
-    compressor.attack.value = 0.003;
-    compressor.release.value = 0.2;
+    compressor.threshold.value = -16;
+    compressor.knee.value = 14;
+    compressor.ratio.value = 3.5;
+    compressor.attack.value = 0.002;
+    compressor.release.value = 0.18;
     gain.connect(compressor);
     compressor.connect(ctx.destination);
   } catch {
     gain.connect(ctx.destination);
   }
-
   masterGain = gain;
   return gain;
 }
 
-// ---------------------------------------------------------------------------
-// Synthesis primitives
-// ---------------------------------------------------------------------------
+function getNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+  if (cachedNoiseBuffer && cachedNoiseBuffer.sampleRate === ctx.sampleRate) {
+    return cachedNoiseBuffer;
+  }
+  try {
+    const length = Math.floor(ctx.sampleRate * 0.6);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    // Lightly pink-weighted noise feels far closer to real linen/cardstock friction.
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    for (let i = 0; i < length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.35) * 0.72));
+    }
+    cachedNoiseBuffer = buffer;
+    return buffer;
+  } catch {
+    return null;
+  }
+}
+
+interface NoiseBurstOptions {
+  duration: number;
+  freqStart: number;
+  freqEnd?: number;
+  q?: number;
+  filterType?: BiquadFilterType;
+  peak?: number;
+  attack?: number;
+  delay?: number;
+}
+
+function playNoiseBurst(ctx: AudioContext, opts: NoiseBurstOptions): void {
+  const buffer = getNoiseBuffer(ctx);
+  if (!buffer) return;
+  try {
+    const start = ctx.currentTime + (opts.delay ?? 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = opts.filterType ?? 'bandpass';
+    filter.Q.value = opts.q ?? 1.4;
+    filter.frequency.setValueAtTime(opts.freqStart, start);
+    if (opts.freqEnd !== undefined) {
+      filter.frequency.exponentialRampToValueAtTime(
+        Math.max(60, opts.freqEnd),
+        start + opts.duration,
+      );
+    }
+
+    const env = ctx.createGain();
+    const peak = opts.peak ?? 0.18;
+    const attack = opts.attack ?? Math.min(0.012, opts.duration * 0.25);
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(peak, start + Math.max(0.002, attack));
+    env.gain.exponentialRampToValueAtTime(0.0001, start + opts.duration);
+
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(getMaster(ctx));
+
+    src.start(start, Math.random() * 0.15, opts.duration + 0.03);
+  } catch {
+    // Ignore isolated voice error.
+  }
+}
 
 interface ToneOptions {
   freq: number;
-  /** Optional glide target; exponentially ramped over `duration`. */
   endFreq?: number;
   type?: OscillatorType;
   duration?: number;
   peak?: number;
   delay?: number;
-  /** Low-pass cutoff in Hz, for a softer / brassier timbre. */
   lowpass?: number;
-  /** Slight detune in cents, useful for "metal" pairs. */
   detune?: number;
 }
 
-function playTone(ctx: AudioContext, options: ToneOptions): void {
-  const {
-    freq,
-    endFreq,
-    type = 'sine',
-    duration = 0.16,
-    peak = 0.07,
-    delay = 0,
-    lowpass,
-    detune,
-  } = options;
-
+function playTone(ctx: AudioContext, opts: ToneOptions): void {
   try {
-    const start = ctx.currentTime + delay;
+    const start = ctx.currentTime + (opts.delay ?? 0);
+    const duration = opts.duration ?? 0.15;
     const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freq), start);
-    if (endFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + duration);
+    osc.type = opts.type ?? 'sine';
+    osc.frequency.setValueAtTime(Math.max(24, opts.freq), start);
+    if (opts.endFreq !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, opts.endFreq), start + duration);
     }
-    if (detune !== undefined) osc.detune.value = detune;
+    if (opts.detune !== undefined) osc.detune.value = opts.detune;
 
-    const envelope = ctx.createGain();
-    envelope.gain.setValueAtTime(0.0001, start);
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(0.012, duration * 0.25));
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    const env = ctx.createGain();
+    const peak = opts.peak ?? 0.09;
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(peak, start + Math.min(0.008, duration * 0.2));
+    env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
     let tail: AudioNode = osc;
-    if (lowpass !== undefined) {
+    if (opts.lowpass !== undefined) {
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(Math.min(16000, Math.max(120, lowpass)), start);
+      filter.frequency.setValueAtTime(opts.lowpass, start);
       osc.connect(filter);
       tail = filter;
     }
 
-    tail.connect(envelope);
-    envelope.connect(getMaster(ctx));
+    tail.connect(env);
+    env.connect(getMaster(ctx));
     osc.start(start);
     osc.stop(start + duration + 0.04);
   } catch {
-    // Ignore a single failed voice.
-  }
-}
-
-interface NoiseOptions {
-  duration?: number;
-  peak?: number;
-  delay?: number;
-  filterType?: BiquadFilterType;
-  startFreq?: number;
-  endFreq?: number;
-  q?: number;
-}
-
-function playNoise(ctx: AudioContext, options: NoiseOptions = {}): void {
-  const {
-    duration = 0.12,
-    peak = 0.05,
-    delay = 0,
-    filterType = 'bandpass',
-    startFreq = 1800,
-    endFreq,
-    q = 1.1,
-  } = options;
-
-  try {
-    const start = ctx.currentTime + delay;
-    const frames = Math.max(1, Math.floor(ctx.sampleRate * duration));
-    const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
-    const channel = buffer.getChannelData(0);
-    for (let i = 0; i < frames; i += 1) channel[i] = Math.random() * 2 - 1;
-
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.frequency.setValueAtTime(Math.max(40, startFreq), start);
-    if (endFreq !== undefined) {
-      filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-    }
-    filter.Q.value = q;
-
-    const envelope = ctx.createGain();
-    envelope.gain.setValueAtTime(0.0001, start);
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + Math.min(0.01, duration * 0.3));
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-    source.connect(filter);
-    filter.connect(envelope);
-    envelope.connect(getMaster(ctx));
-    source.start(start);
-    source.stop(start + duration + 0.02);
-  } catch {
-    // Ignore.
+    // Ignore isolated voice error.
   }
 }
 
 // ---------------------------------------------------------------------------
-// Per-effect recipes
+// Physical Tabletop Foley Presets
 // ---------------------------------------------------------------------------
 
-function playCard(ctx: AudioContext): void {
-  // Dry flick of a card being slapped down.
-  playNoise(ctx, { duration: 0.07, peak: 0.05, filterType: 'highpass', startFreq: 1400, q: 0.7 });
-  playTone(ctx, { freq: 720, endFreq: 420, type: 'triangle', duration: 0.06, peak: 0.03 });
+/** Card tossed onto linen/wood table: soft wood thump + paper slap snap. */
+function fxCardSlap(ctx: AudioContext): void {
+  playTone(ctx, { freq: 148, endFreq: 56, type: 'triangle', duration: 0.068, peak: 0.16, lowpass: 420 });
+  playNoiseBurst(ctx, { duration: 0.055, freqStart: 2400, freqEnd: 920, q: 1.1, peak: 0.22, attack: 0.003 });
 }
 
-function playSha(ctx: AudioContext): void {
-  // Blade whoosh + low body thump.
-  playNoise(ctx, {
-    duration: 0.2,
-    peak: 0.075,
-    filterType: 'bandpass',
-    startFreq: 2600,
-    endFreq: 500,
-    q: 0.9,
-  });
-  playTone(ctx, { freq: 160, endFreq: 55, type: 'sine', duration: 0.24, peak: 0.08 });
+/** Card sliding off paper deck into hand. */
+function fxCardDraw(ctx: AudioContext): void {
+  playNoiseBurst(ctx, { duration: 0.12, freqStart: 1300, freqEnd: 3400, q: 2.0, peak: 0.16, attack: 0.018 });
+  playNoiseBurst(ctx, { duration: 0.06, freqStart: 2800, freqEnd: 1600, q: 1.5, peak: 0.08, delay: 0.07 });
 }
 
-function playWushuang(ctx: AudioContext): void {
-  // Declarative fanfare: low stab + a bright fifth.
-  playNoise(ctx, { duration: 0.09, peak: 0.05, filterType: 'lowpass', startFreq: 900 });
-  playTone(ctx, { freq: 196, type: 'sawtooth', duration: 0.34, peak: 0.06, lowpass: 900 });
-  playTone(ctx, { freq: 523.25, type: 'triangle', duration: 0.22, peak: 0.075, delay: 0.02, lowpass: 5200 });
-  playTone(ctx, {
-    freq: 783.99,
-    type: 'triangle',
-    duration: 0.3,
-    peak: 0.07,
-    delay: 0.1,
-    lowpass: 6000,
-  });
+/** Crisp cardstock flip sound (翻面 / 选将翻开). */
+function fxCardFlip(ctx: AudioContext): void {
+  playNoiseBurst(ctx, { duration: 0.08, freqStart: 1800, freqEnd: 4200, q: 2.2, peak: 0.18, attack: 0.006 });
+  playTone(ctx, { freq: 210, endFreq: 90, type: 'sine', duration: 0.05, peak: 0.08, delay: 0.04 });
 }
 
-function playLightning(ctx: AudioContext): void {
-  // Crack, then a falling electric zap.
-  playNoise(ctx, { duration: 0.16, peak: 0.09, filterType: 'highpass', startFreq: 2400, q: 0.6 });
-  playTone(ctx, { freq: 1500, endFreq: 180, type: 'sawtooth', duration: 0.28, peak: 0.06, delay: 0.01, lowpass: 4800 });
-  playNoise(ctx, { duration: 0.06, peak: 0.05, filterType: 'highpass', startFreq: 3600, delay: 0.1, q: 0.4 });
+/** Tactile wooden / enamel color chip click. */
+function fxWoodChip(ctx: AudioContext): void {
+  playTone(ctx, { freq: 720, endFreq: 460, type: 'triangle', duration: 0.045, peak: 0.12, lowpass: 1800 });
+  playTone(ctx, { freq: 1420, endFreq: 1120, type: 'sine', duration: 0.025, peak: 0.05 });
+  playNoiseBurst(ctx, { duration: 0.02, freqStart: 3200, q: 2.5, peak: 0.09, attack: 0.002 });
 }
 
-function playChain(ctx: AudioContext): void {
-  // Chained metal: two detuned pings that decay fast.
-  playTone(ctx, { freq: 1046.5, type: 'triangle', duration: 0.22, peak: 0.055, lowpass: 7200, detune: 8 });
-  playTone(ctx, {
-    freq: 1567.98,
-    type: 'sine',
-    duration: 0.3,
-    peak: 0.045,
-    delay: 0.045,
-    lowpass: 9000,
-    detune: -6,
-  });
-  playNoise(ctx, { duration: 0.05, peak: 0.025, filterType: 'highpass', startFreq: 3200 });
+/** Subtle paper lift tick when picking up a card in hand. */
+function fxCardSelect(ctx: AudioContext): void {
+  playNoiseBurst(ctx, { duration: 0.045, freqStart: 2200, freqEnd: 3100, q: 2.4, peak: 0.08, attack: 0.005 });
 }
 
-function playWin(ctx: AudioContext): void {
-  // Rising C-major arpeggio with a soft bell tail.
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, index) => {
+/** Heavy duel/jiusha card slap + low resonant table war drum. */
+function fxShaImpact(ctx: AudioContext): void {
+  fxCardSlap(ctx);
+  playTone(ctx, { freq: 115, endFreq: 44, type: 'sine', duration: 0.28, peak: 0.22, delay: 0.01 });
+  playTone(ctx, { freq: 172, endFreq: 68, type: 'triangle', duration: 0.18, peak: 0.12, lowpass: 380, delay: 0.01 });
+}
+
+/** Wushuang wax seal thud + warm bronze gong resonance. */
+function fxWushuangSeal(ctx: AudioContext): void {
+  playTone(ctx, { freq: 130, endFreq: 52, type: 'sine', duration: 0.34, peak: 0.24 });
+  playTone(ctx, { freq: 392, endFreq: 384, type: 'triangle', duration: 0.42, peak: 0.09, lowpass: 1600, delay: 0.02 });
+  playTone(ctx, { freq: 587, endFreq: 580, type: 'sine', duration: 0.38, peak: 0.06, detune: 8, delay: 0.03 });
+  playNoiseBurst(ctx, { duration: 0.06, freqStart: 1200, freqEnd: 500, peak: 0.14, attack: 0.003 });
+}
+
+/** Iron chain links clinking on table. */
+function fxIronChain(ctx: AudioContext): void {
+  for (let i = 0; i < 3; i += 1) {
+    const delay = i * 0.065;
+    playTone(ctx, { freq: 1680 + i * 240, endFreq: 1420 + i * 180, type: 'square', duration: 0.07, peak: 0.035, lowpass: 3800, delay });
+    playNoiseBurst(ctx, { duration: 0.055, freqStart: 4200, freqEnd: 2600, q: 4.5, peak: 0.11, delay });
+  }
+}
+
+/** Lightning crack + low rumble. */
+function fxLightning(ctx: AudioContext): void {
+  playNoiseBurst(ctx, { duration: 0.12, freqStart: 5600, freqEnd: 1100, q: 0.8, filterType: 'highpass', peak: 0.22, attack: 0.002 });
+  playTone(ctx, { freq: 92, endFreq: 34, type: 'sawtooth', duration: 0.42, peak: 0.14, lowpass: 220, delay: 0.04 });
+}
+
+/** Gentle wooden bell cue for your turn start. */
+function fxTurnStart(ctx: AudioContext): void {
+  playTone(ctx, { freq: 523.25, duration: 0.14, type: 'triangle', peak: 0.07, lowpass: 1800 });
+  playTone(ctx, { freq: 659.25, duration: 0.18, type: 'sine', peak: 0.06, delay: 0.075 });
+}
+
+/** Warm pentatonic guzheng pluck chord for match victory. */
+function fxVictoryChord(ctx: AudioContext): void {
+  const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+  notes.forEach((freq, idx) => {
     playTone(ctx, {
       freq,
       type: 'triangle',
-      duration: index === notes.length - 1 ? 0.85 : 0.24,
-      peak: index === notes.length - 1 ? 0.075 : 0.06,
-      delay: index * 0.115,
-      lowpass: 8000,
+      duration: 0.55 - idx * 0.04,
+      peak: 0.075,
+      lowpass: 2400,
+      delay: idx * 0.065,
     });
   });
+  playTone(ctx, { freq: 110, endFreq: 48, type: 'sine', duration: 0.45, peak: 0.18, delay: 0.02 });
 }
 
-function playTurn(ctx: AudioContext): void {
-  // Soft two-note "your move" bell.
-  playTone(ctx, { freq: 659.25, type: 'sine', duration: 0.18, peak: 0.045, lowpass: 5000 });
-  playTone(ctx, { freq: 987.77, type: 'sine', duration: 0.24, peak: 0.04, delay: 0.09, lowpass: 6000 });
-}
-
-const RECIPES: Record<SoundEffectKind, (ctx: AudioContext) => void> = {
-  card: playCard,
-  sha: playSha,
-  wushuang: playWushuang,
-  lightning: playLightning,
-  chain: playChain,
-  win: playWin,
-  turn: playTurn,
-};
-
-/**
- * Fire one synthesized effect. Safe to call at any time: does nothing when
- * muted, unsupported, or when the browser refuses to start audio.
- */
 export function playSoundFx(kind: SoundEffectKind): void {
   if (muted) return;
-
   const ctx = getContext();
   if (!ctx) return;
+  void resumeContext();
 
-  try {
-    if (ctx.state === 'suspended') {
-      // Best effort — a later user gesture (or the unlock handler) will resume.
-      void ctx.resume().catch(() => undefined);
-    }
-    const recipe = RECIPES[kind];
-    if (recipe) recipe(ctx);
-  } catch {
-    // Never let audio break the table.
+  switch (kind) {
+    case 'card':
+      fxCardSlap(ctx);
+      break;
+    case 'draw':
+      fxCardDraw(ctx);
+      break;
+    case 'flip':
+      fxCardFlip(ctx);
+      break;
+    case 'chip':
+      fxWoodChip(ctx);
+      break;
+    case 'select':
+      fxCardSelect(ctx);
+      break;
+    case 'sha':
+      fxShaImpact(ctx);
+      break;
+    case 'wushuang':
+      fxWushuangSeal(ctx);
+      break;
+    case 'lightning':
+      fxLightning(ctx);
+      break;
+    case 'chain':
+      fxIronChain(ctx);
+      break;
+    case 'turn':
+      fxTurnStart(ctx);
+      break;
+    case 'win':
+      fxVictoryChord(ctx);
+      break;
   }
 }
