@@ -461,23 +461,38 @@ export const LIGHTNING_JUDGE_HOOK: EventHook = {
     const event = frame.event as LightningJudgeEvent;
     const player = helpers.getPlayer(event.playerId);
 
+    // Draw the judgment card BEFORE detaching 闪电 from the player. When the deck
+    // and the discard pile are both empty there is nothing to judge with: keep
+    // the 闪电 attached instead of silently losing the card.
+    const [revealed] = helpers.drawRawCards(1);
+    if (!revealed) {
+      player.hasLightning = (player.lightningCards?.length ?? 0) > 0;
+      helpers.addLog({
+        type: 'system',
+        actorId: player.id,
+        text: `牌堆已空，无法判定【闪电】，【闪电】保留在 ${player.name} 的判定区。`,
+      });
+      return;
+    }
+
     // Multiple 闪电 may sit on the same player; judge them one at a time.
     const lightningCard =
       player.lightningCards && player.lightningCards.length > 0
         ? player.lightningCards.shift()
         : undefined;
     const judgedCard = lightningCard ?? syntheticLightningCard(player.id);
-
-    const [revealed] = helpers.drawRawCards(1);
-    if (!revealed) return;
+    player.hasLightning = (player.lightningCards?.length ?? 0) > 0;
 
     // 供郭嘉【天妒】等监听展示牌堆顶的技能读取闪电判定牌
     frame.locals.revealedCard = revealed;
-
-    player.hasLightning = (player.lightningCards?.length ?? 0) > 0;
     helpers.discardCard(revealed);
 
     if (isThunderCard(revealed)) {
+      // Push the next 闪电 judgment FIRST: the stack is LIFO, so this 闪电's
+      // RESOLVE_TRICK (draw 5 + 无懈可击/奸雄) resolves before the 2nd judgment.
+      if ((player.lightningCards?.length ?? 0) > 0) {
+        helpers.pushEvent({ type: 'LIGHTNING_JUDGE', playerId: player.id });
+      }
       helpers.discardCard(judgedCard);
       pushResolveTrick(helpers, {
         trickSlug: 'shandian',
@@ -485,12 +500,26 @@ export const LIGHTNING_JUDGE_HOOK: EventHook = {
         sourcePlayerId: player.id,
         targetId: player.id,
       });
-    } else {
-      const nextId = helpers.getNextPlayerId(player.id);
-      const nextPlayer = helpers.getPlayer(nextId);
-      (nextPlayer.lightningCards ??= []).push(judgedCard);
-      nextPlayer.hasLightning = true;
+      return;
     }
+
+    const nextId = helpers.getNextPlayerId(player.id, 1);
+    if (nextId === player.id) {
+      // Only one active player left: keep the 闪电 attached and do NOT re-queue
+      // the judgment, otherwise the turn would recurse forever.
+      (player.lightningCards ??= []).push(judgedCard);
+      player.hasLightning = true;
+      helpers.addLog({
+        type: 'system',
+        actorId: player.id,
+        text: `仅剩 ${player.name} 一名在场角色，【闪电】保留在其判定区。`,
+      });
+      return;
+    }
+
+    const nextPlayer = helpers.getPlayer(nextId);
+    (nextPlayer.lightningCards ??= []).push(judgedCard);
+    nextPlayer.hasLightning = true;
 
     // A second 闪电 on this player judges right after the first one.
     if ((player.lightningCards?.length ?? 0) > 0) {
@@ -876,12 +905,19 @@ function nanmanPlayableShaUids(helpers: EngineHelpers, targetId: PlayerId, color
 /** 南蛮入侵 response is mandatory whenever a matching 【杀】 is held. */
 function suspendNanmanResponse(
   helpers: EngineHelpers,
-  event: ResolveTrickEvent,
+  event: ResolveTrickEvent | undefined,
   targetId: PlayerId,
   color: MonoColor,
-  reopened = false,
+  options: {
+    reopened?: boolean;
+    sourceEventId?: string;
+    sourcePlayerId?: PlayerId;
+    frameId?: string;
+  } = {},
 ): void {
   const playableShaUids = nanmanPlayableShaUids(helpers, targetId, color);
+  const sourceEventId = options.sourceEventId ?? event?.id;
+  const sourcePlayerId = options.sourcePlayerId ?? event?.sourcePlayerId ?? targetId;
   helpers.suspendForPrompt(
     {
       kind: 'RESPOND_NANMAN',
@@ -889,13 +925,20 @@ function suspendNanmanResponse(
       title: '南蛮入侵',
       description: `打出一张${COLOR_CN[color]}色【杀】，否则摸 1 张牌。`,
       canPass: playableShaUids.length === 0,
-      sourceEventId: event.id,
+      sourceEventId,
       requiredColor: color,
       playableShaUids,
       activatableSkills: [],
     },
     NANMAN_RESPONSE_HANDLER_KEY,
-    { targetId, requiredColor: color, sourcePlayerId: event.sourcePlayerId, reopened },
+    {
+      targetId,
+      requiredColor: color,
+      sourcePlayerId,
+      sourceEventId,
+      reopened: options.reopened === true,
+    },
+    options.frameId,
   );
 }
 
@@ -907,6 +950,29 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
     const requiredColor = meta.requiredColor as MonoColor | undefined;
     const sourcePlayerId =
       typeof meta.sourcePlayerId === 'string' ? meta.sourcePlayerId : targetId;
+    const carriedSourceEventId =
+      typeof meta.sourceEventId === 'string' ? meta.sourceEventId : undefined;
+
+    const currentEvent =
+      frame && frame.event.type === 'RESOLVE_TRICK' ? (frame.event as ResolveTrickEvent) : undefined;
+
+    /**
+     * Re-suspend the 南蛮入侵 response. Uses the live 雷杀/南蛮 frame when still on
+     * the stack, otherwise falls back to the ids carried in the continuation meta
+     * so re-prompting never silently fails.
+     */
+    const reask = (): void => {
+      if (requiredColor === undefined) return;
+      suspendNanmanResponse(helpers, currentEvent, targetId, requiredColor, {
+        reopened: true,
+        sourceEventId: currentEvent?.id ?? carriedSourceEventId,
+        sourcePlayerId: currentEvent?.sourcePlayerId ?? sourcePlayerId,
+        frameId: frame?.frameId,
+      });
+    };
+
+    const stillEligible =
+      requiredColor !== undefined ? nanmanPlayableShaUids(helpers, targetId, requiredColor) : [];
 
     const chosenUid =
       action.type === 'PLAY_CARD'
@@ -914,15 +980,24 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
         : action.type === 'RESPOND_CARDS'
           ? action.cardUids[0]
           : undefined;
-    if (chosenUid) {
+
+    if (chosenUid !== undefined) {
       const player = helpers.getPlayer(targetId);
       const cardIdx = player.hand.findIndex((held) => held.uid === chosenUid);
       const card = cardIdx >= 0 ? player.hand[cardIdx] : undefined;
-      if (!card) return;
+      const view = card ? helpers.queryCardView(targetId, card) : undefined;
+      const legal =
+        card !== undefined &&
+        view !== undefined &&
+        isShaView(view) &&
+        (requiredColor === undefined || view.color === requiredColor || view.color === 'wild');
 
-      const view = helpers.queryCardView(targetId, card);
-      if (!isShaView(view)) return;
-      if (requiredColor && view.color !== requiredColor && view.color !== 'wild') return;
+      if (!legal) {
+        // Bogus / wrong-color / non-【杀】 card: never a free skip. Re-ask instead
+        // (the refreshed prompt lets the player pass only when nothing legal is held).
+        reask();
+        return;
+      }
 
       player.hand.splice(cardIdx, 1);
       helpers.discardCard(card);
@@ -930,14 +1005,15 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
       return;
     }
 
-    const stillEligible =
-      requiredColor !== undefined ? nanmanPlayableShaUids(helpers, targetId, requiredColor) : [];
-    if (action.type === 'PASS' && stillEligible.length > 0 && requiredColor !== undefined) {
-      // Holding an eligible 【杀】: the response cannot be skipped, re-ask instead.
-      const sourceEvent = frame?.event.type === 'RESOLVE_TRICK' ? (frame.event as ResolveTrickEvent) : undefined;
-      if (sourceEvent) {
-        suspendNanmanResponse(helpers, sourceEvent, targetId, requiredColor, true);
-      }
+    if (stillEligible.length > 0) {
+      // Holding an eligible 【杀】: PASS or an empty RESPOND_CARDS cannot skip it.
+      reask();
+      return;
+    }
+
+    if (action.type !== 'PASS') {
+      // e.g. empty RESPOND_CARDS while no 【杀】 is held: only PASS may draw.
+      reask();
       return;
     }
 
@@ -993,7 +1069,7 @@ const NANMAN_CARD: CardPlugin = {
     const target = helpers.getPlayer(targetId);
     if (target.hasLeftGame) return;
 
-    suspendNanmanResponse(helpers, event, targetId, color);
+    suspendNanmanResponse(helpers, event, targetId, color, { frameId: frame.frameId });
   },
   continuations: [NANMAN_COLOR_CONTINUATION, NANMAN_RESPONSE_CONTINUATION],
 };

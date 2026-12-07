@@ -79,7 +79,11 @@ export function settleResponseHandAfterPlay(
     player.wushuangVulnerable = false;
     player.wushuangMissedLastCycle = false;
   } else {
-    const threshold = helpers.hasActiveSkill(player.id, 'xiahouyuan.shensu') ? 2 : 1;
+    const threshold = helpers.getWushuangThreshold
+      ? helpers.getWushuangThreshold(player.id)
+      : helpers.hasActiveSkill(player.id, 'xiahouyuan.shensu')
+        ? 2
+        : 1;
     if (player.hand.length <= threshold && !player.wushuangDeclared) {
       player.wushuangVulnerable = true;
     }

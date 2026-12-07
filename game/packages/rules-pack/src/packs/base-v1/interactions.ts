@@ -98,8 +98,7 @@ export const BASE_INTERACTIONS: InteractionRule[] = [
     relation: 'convert_as',
     priority: 25,
     enabled: true,
-    enabledByPolicy: 'jinjiuAppliesInDuel',
-    note: '高顺【禁酒】将【酒】与【酒杀】均视为普通【杀】（受 jinjiuAppliesInDuel 策略控制决斗/决战内是否生效）。',
+    note: '高顺【禁酒】将【酒】与【酒杀】均视为普通【杀】（普通回合恒生效；决斗/决战内由 gaoshun.ts 的 isJinjiuActive 依据 jinjiuAppliesInDuel 控制）。',
   },
 
   // ============ 3. 势力代打（RESPONSE Substitute） ============

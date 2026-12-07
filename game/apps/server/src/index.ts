@@ -70,7 +70,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<S
   const host = options.host ?? process.env.HOST ?? '0.0.0.0';
   const port = options.port ?? Number(process.env.PORT ?? 3001);
 
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, forceCloseConnections: 'idle' });
   const roomManager = new RoomManager();
   const controllers = new Map<string, MatchController>();
   const sessions = new Map<WebSocket, ClientSession>();
@@ -565,6 +565,9 @@ export async function createServer(options: CreateServerOptions = {}): Promise<S
       await new Promise<void>((resolve) => {
         wss.close(() => resolve());
       });
+      // Node 18+ undici keeps HTTP keep-alive sockets alive; explicitly drop idle
+      // ones so app.close() does not wait for the 10s keep-alive timeout.
+      await app.server.closeIdleConnections?.();
       await app.close();
     })();
     return closing;

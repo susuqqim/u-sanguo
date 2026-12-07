@@ -352,6 +352,8 @@ export interface EngineHelpers {
   setBaseCard: (card: CardInstance, effectiveColor: MonoColor | null, matchContent?: boolean, sourcePlayerId?: PlayerId) => void;
   hasActiveSkill: (playerId: PlayerId, skillId: SkillId) => boolean;
   markLimitedSkillUsed: (playerId: PlayerId, skillId: SkillId) => void;
+  /** Unified [无双] threshold query (rule modifiers included); defaults to 1 when omitted. */
+  getWushuangThreshold?: (playerId: PlayerId) => number;
 }
 
 export interface EventHook {

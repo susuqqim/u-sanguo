@@ -61,6 +61,10 @@ function projectPlayer(
   const canSeeHand = isSelf || includeDebug || isHandRevealedTo(state, viewerId, player.id);
   const canSeeIdentity = player.identityRevealed === true || isSelf || includeDebug;
 
+  const cardsLen = player.lightningCards?.length ?? 0;
+  const hasLightning = player.hasLightning || cardsLen > 0;
+  const lightningCount = cardsLen > 0 ? cardsLen : hasLightning ? 1 : 0;
+
   const view: PlayerPublicView = {
     id: player.id,
     name: player.name,
@@ -71,8 +75,8 @@ function projectPlayer(
     handCount: player.hand.length,
     isChained: player.isChained,
     isFlipped: player.isFlipped,
-    hasLightning: player.hasLightning || (player.lightningCards?.length ?? 0) > 0,
-    lightningCount: player.lightningCards?.length ?? (player.hasLightning ? 1 : 0),
+    hasLightning,
+    lightningCount,
     hasLeftGame: player.hasLeftGame,
     wushuangDeclared: player.wushuangDeclared,
     wushuangVulnerable: player.wushuangVulnerable,

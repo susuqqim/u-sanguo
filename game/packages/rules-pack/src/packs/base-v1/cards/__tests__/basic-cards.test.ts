@@ -376,11 +376,14 @@ describe('酒 (single)', () => {
     respondCards(harness, jiuCard(), [redSha.uid]);
 
     expect(harness.discarded).toEqual([redSha]);
-    // 基准牌物料化为【酒杀】牌面，物理牌 uid 保持不变。
-    expect(harness.state.baseCard.card).toMatchObject({ uid: redSha.uid, slug: 'jiu_sha' });
+    // 基准牌物料化为【酒杀】牌面，物理牌 uid 与原杀元素保持不变。
+    expect(harness.state.baseCard.card).toMatchObject({
+      uid: redSha.uid,
+      slug: 'jiu_sha',
+      element: 'wind',
+    });
     expect(harness.state.baseCard.effectiveColor).toBe('red');
-    // 【酒杀】基准牌是物料化牌面，不再携带元素（元素只属于原始【杀】）。
-    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
+    expect(harness.state.turnState.lastPlayedShaElement).toBe('wind');
     expect(harness.state.turnState.lastPlayedCardSlug).toBe('jiu_sha');
     expect(harness.state.challenge).toEqual({
       active: true,
@@ -452,7 +455,7 @@ describe('酒 + 杀 combo', () => {
       matchContent: true,
       sourcePlayerId: 'p1',
     });
-    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
+    expect(harness.state.turnState.lastPlayedShaElement).toBe('fire');
     expect(harness.state.challenge?.kind).toBe('jiusha_chain');
     expect(harness.state.challenge?.penalty).toBe(2);
     expect(harness.state.challenge?.onlyWeijisifuAllowed).toBe(false);
@@ -494,7 +497,7 @@ describe('酒杀', () => {
       matchContent: true,
       sourcePlayerId: 'p1',
     });
-    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
+    expect(harness.state.turnState.lastPlayedShaElement).toBe('ice');
     expect(harness.state.challenge).toEqual({
       active: true,
       kind: 'jiusha_chain',

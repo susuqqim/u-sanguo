@@ -4,6 +4,7 @@ import type {
   ChallengeState,
   ClientAction,
   GameLogEntry,
+  MonoColor,
   PendingPrompt,
   PlayerId,
   RespondChallengePrompt,
@@ -39,6 +40,7 @@ import {
   queryCardView,
   queryInteraction,
   queryPlayableCombos,
+  queryWushuangThreshold,
 } from './query.js';
 import {
   computeNextTurnPlayerId,
@@ -202,6 +204,8 @@ export function createEngineHelpers(state: EngineState, registry: EngineRegistry
       if (!player) return;
       if (!player.usedLimitedSkills.includes(skillId)) player.usedLimitedSkills.push(skillId);
     },
+
+    getWushuangThreshold: (playerId) => queryWushuangThreshold(state, registry, playerId),
   };
 }
 
@@ -856,6 +860,29 @@ export function drainStack(
 
 type Outcome = { ok: true } | { ok: false; error: string };
 
+const VALID_MONO_COLORS: readonly MonoColor[] = ['red', 'yellow', 'blue', 'green'];
+
+/**
+ * Strict server-side validation of the optional play payload: `chosenColor` must be a
+ * known mono colour and every `targetIds` entry must be a living player in this match.
+ */
+function validatePlayPayload(
+  state: EngineState,
+  action: { chosenColor?: MonoColor; targetIds?: PlayerId[] },
+): string | null {
+  if (action.chosenColor !== undefined && !VALID_MONO_COLORS.includes(action.chosenColor)) {
+    return `Invalid chosenColor: ${String(action.chosenColor)}`;
+  }
+  if (action.targetIds !== undefined) {
+    for (const targetId of action.targetIds) {
+      const target = findPlayer(state, targetId);
+      if (!target) return `Target player not found: ${targetId}`;
+      if (target.hasLeftGame) return `Target player has left the game: ${targetId}`;
+    }
+  }
+  return null;
+}
+
 function playSingleCard(
   state: EngineState,
   registry: EngineRegistry,
@@ -865,6 +892,9 @@ function playSingleCard(
 ): Outcome {
   const player = findPlayer(state, action.playerId);
   if (!player) return { ok: false, error: `Player not found: ${action.playerId}` };
+
+  const payloadError = validatePlayPayload(state, action);
+  if (payloadError !== null) return { ok: false, error: payloadError };
 
   const card = player.hand.find((entry) => entry.uid === action.cardUid);
   if (!card) return { ok: false, error: `Card not in hand: ${action.cardUid}` };
@@ -907,6 +937,10 @@ function playCombo(
 ): Outcome {
   const player = findPlayer(state, action.playerId);
   if (!player) return { ok: false, error: `Player not found: ${action.playerId}` };
+
+  const payloadError = validatePlayPayload(state, action);
+  if (payloadError !== null) return { ok: false, error: payloadError };
+
   if (action.cardUids.length === 0) return { ok: false, error: 'PLAY_COMBO requires cardUids' };
   if (new Set(action.cardUids).size !== action.cardUids.length) {
     return { ok: false, error: 'Illegal combo play' };

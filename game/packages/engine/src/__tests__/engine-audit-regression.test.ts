@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CardInstance, GeneralSlug, RulePolicy } from '@u3k/protocol';
+import type { CardInstance, GeneralSlug, MonoColor, RulePolicy } from '@u3k/protocol';
 import {
   composeRulePacks,
   createEngineHelpers,
   createMatchState,
   dispatchAction,
+  materializeAsSlugBaseCard,
+  projectStateForPlayer,
+  queryMatchesBaseCard,
   type EngineRegistry,
   type EngineState,
   type RulePackOverlay,
@@ -355,5 +358,147 @@ describe('engine audit regression — server-side authority', () => {
       disabled.state.players[0]!.hand[0]!,
     );
     expect(disabledView.asSlugs).not.toContain('shan');
+  });
+});
+
+describe('engine audit regression — materialization, projection, payload & wushuang', () => {
+  it('keeps the sha tag / element when materializing a 酒杀 base card', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['fire_sha_red'] },
+        { id: 'p2', hand: [] },
+      ],
+      baseDefId: 'wind_sha_red',
+    });
+    const shaCard = playerOf(state, 'p1').hand[0]!;
+    const materialized = materializeAsSlugBaseCard(shaCard, 'jiu_sha', 'red');
+    expect(materialized.baseTags).toEqual(['basic', 'mono', 'sha', 'jiu_sha', 'challenge']);
+    expect(materialized.element).toBe('fire');
+    // Printed 酒杀 keeps undefined element (no physical element on the def).
+    const printed = createCardInstance('jiu_sha_red', 'audit_printed_jiu_sha');
+    expect(materializeAsSlugBaseCard(printed, 'jiu_sha', 'red').element).toBeUndefined();
+
+    // The generic 杀 base-card match still excludes materialized 酒杀 views.
+    const view = createEngineHelpers(state, registry).queryCardView('p1', shaCard);
+    state.baseCard = {
+      card: materializeAsSlugBaseCard(shaCard, 'sha'),
+      effectiveColor: 'yellow',
+      matchContent: true,
+    };
+    expect(queryMatchesBaseCard(state, view)).toBe(true);
+    const jiuShaView = {
+      ...view,
+      slug: 'jiu_sha',
+      asSlugs: [],
+      tags: ['basic', 'mono', 'sha', 'jiu_sha', 'challenge'],
+    };
+    expect(queryMatchesBaseCard(state, jiuShaView)).toBe(false);
+  });
+
+  it('projects lightningCount consistently with hasLightning', () => {
+    const { state } = buildScenario({
+      seats: [
+        { id: 'p1', hand: [] },
+        { id: 'p2', hand: [] },
+      ],
+    });
+    const p1 = playerOf(state, 'p1');
+    expect(p1.hasLightning).toBe(false);
+    p1.hasLightning = true;
+    p1.lightningCards = [];
+    let view = projectStateForPlayer(state, null).players.find((entry) => entry.id === 'p1')!;
+    expect(view.hasLightning).toBe(true);
+    expect(view.lightningCount).toBe(1);
+
+    p1.lightningCards = [
+      createCardInstance('shandian_wild', 'audit_lightning_a'),
+      createCardInstance('shandian_wild', 'audit_lightning_b'),
+    ];
+    view = projectStateForPlayer(state, null).players.find((entry) => entry.id === 'p1')!;
+    expect(view.hasLightning).toBe(true);
+    expect(view.lightningCount).toBe(2);
+
+    p1.hasLightning = false;
+    p1.lightningCards = [];
+    view = projectStateForPlayer(state, null).players.find((entry) => entry.id === 'p1')!;
+    expect(view.hasLightning).toBe(false);
+    expect(view.lightningCount).toBe(0);
+  });
+
+  it('rejects invalid chosenColor and unknown/left targetIds on PLAY_CARD and PLAY_COMBO', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['fire_sha_red', 'jiu_red'] },
+        { id: 'p2', hand: [] },
+      ],
+      baseDefId: 'wind_sha_red',
+    });
+    const promptId = state.pendingPrompt!.id;
+    const shaUid = cardUid(state, 'p1', 'fire_sha_red');
+
+    const badColor = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: shaUid,
+      chosenColor: 'purple' as unknown as MonoColor,
+      promptId,
+    });
+    expect(badColor.ok).toBe(false);
+    expect(badColor.error).toMatch(/chosenColor/i);
+
+    const ghostTarget = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: shaUid,
+      targetIds: ['ghost'],
+      promptId,
+    });
+    expect(ghostTarget.ok).toBe(false);
+    expect(ghostTarget.error).toMatch(/Target player not found/);
+
+    playerOf(state, 'p2').hasLeftGame = true;
+    const leftTarget = dispatchAction(state, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p1',
+      cardUid: shaUid,
+      targetIds: ['p2'],
+      promptId,
+    });
+    expect(leftTarget.ok).toBe(false);
+    expect(leftTarget.error).toMatch(/left the game/);
+
+    const badComboColor = dispatchAction(state, registry, {
+      type: 'PLAY_COMBO',
+      playerId: 'p1',
+      cardUids: [cardUid(state, 'p1', 'jiu_red'), shaUid],
+      asSlug: 'jiu_sha',
+      chosenColor: 'orange' as unknown as MonoColor,
+      promptId,
+    });
+    expect(badComboColor.ok).toBe(false);
+    expect(badComboColor.error).toMatch(/chosenColor/i);
+
+    const badComboTarget = dispatchAction(state, registry, {
+      type: 'PLAY_COMBO',
+      playerId: 'p1',
+      cardUids: [cardUid(state, 'p1', 'jiu_red'), shaUid],
+      asSlug: 'jiu_sha',
+      targetIds: ['nobody'],
+      promptId,
+    });
+    expect(badComboTarget.ok).toBe(false);
+    expect(badComboTarget.error).toMatch(/Target player not found/);
+  });
+
+  it('exposes the unified wushuang threshold through EngineHelpers', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', generalSlug: 'xiahouyuan', hand: ['fire_sha_red'] },
+        { id: 'p2', hand: [] },
+      ],
+    });
+    const helpers = createEngineHelpers(state, registry);
+    expect(helpers.getWushuangThreshold?.('p1')).toBe(2);
+    expect(helpers.getWushuangThreshold?.('p2')).toBe(1);
   });
 });

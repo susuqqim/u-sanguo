@@ -171,6 +171,7 @@ function createQueryHelpers(state: EngineState, registry: EngineRegistry): Engin
     setBaseCard: notAvailable('setBaseCard'),
     hasActiveSkill: (playerId, skillId) => playerHasActiveSkill(state, playerId, skillId),
     markLimitedSkillUsed: notAvailable('markLimitedSkillUsed'),
+    getWushuangThreshold: (playerId) => queryWushuangThreshold(state, registry, playerId),
   };
 }
 
@@ -497,7 +498,8 @@ const AS_SLUG_MATERIALIZATIONS: Record<string, AsSlugMaterializationSpec> = {
   jiu_sha: {
     nameCn: '酒杀',
     kind: 'basic',
-    baseTags: ['basic', 'jiu_sha', 'challenge'],
+    // 物料化的【酒杀】保留【杀】与同色标识，便于基准牌匹配（通用 sha 匹配处仍显式排除 jiu_sha）。
+    baseTags: ['basic', 'mono', 'sha', 'jiu_sha', 'challenge'],
     element: undefined,
   },
   tao: { nameCn: '桃', kind: 'basic', baseTags: ['basic', 'mono', 'tao'], element: undefined },
@@ -584,7 +586,9 @@ export function materializeAsSlugBaseCard(
     nameCn: spec.nameCn,
     kind: spec.kind,
     baseTags: [...spec.baseTags],
-    element: spec.element,
+    // 酒+元素杀保留原【杀】的元素（供 lastPlayedShaElement 使用）；
+    // 印制的【酒杀】牌本身 element 为 undefined，因此仍保持 undefined。
+    element: asSlug === 'jiu_sha' ? card.element : spec.element,
     baseColor: card.baseColor,
   };
 }

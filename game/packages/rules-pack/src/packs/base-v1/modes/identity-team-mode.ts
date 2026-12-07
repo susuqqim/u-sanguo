@@ -406,6 +406,14 @@ function markLeft(state: EngineState, helpers: EngineHelpers, player: PlayerStat
     (challenge.duelParticipants?.includes(player.id) || challenge.duelResponderId === player.id)
   ) {
     state.challenge = null;
+  } else if (challenge?.active && challenge.kind === 'jiusha_chain') {
+    // A 决战/挑战 chain must never stall after a leave: drop it when the chain has
+    // no second participant left, or when the leaving player is the active
+    // responder (nobody would answer the pending 杀 then).
+    const activeCount = state.players.filter((entry) => !entry.hasLeftGame).length;
+    if (activeCount < 2 || state.currentPlayerId === player.id) {
+      state.challenge = null;
+    }
   }
 
   log(helpers, {

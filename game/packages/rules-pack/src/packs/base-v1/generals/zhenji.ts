@@ -60,11 +60,11 @@ function thunderShaMatchesBaseCard(state: EngineState, event: PlayCardEvent): bo
   const colorMatches = color === 'wild' || (baseColor !== null && color === baseColor);
 
   const contentMatches =
-    !base.matchContent ||
-    view?.slug === baseCard.slug ||
-    (view?.asSlugs.includes(baseCard.slug) ?? false) ||
-    base.effectiveSlug === 'thunder_sha' ||
-    card?.slug === baseCard.slug;
+    base.matchContent &&
+    (view?.slug === baseCard.slug ||
+      (view?.asSlugs.includes(baseCard.slug) ?? false) ||
+      base.effectiveSlug === 'thunder_sha' ||
+      card?.slug === baseCard.slug);
 
   return colorMatches || contentMatches;
 }

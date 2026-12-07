@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CardInstance, GameModeId, GeneralSlug, RulePolicy } from '@u3k/protocol';
+import type {
+  CardInstance,
+  GameModeId,
+  GeneralSlug,
+  PendingPrompt,
+  RulePolicy,
+} from '@u3k/protocol';
 import {
   composeRulePacks,
   createEngineHelpers,
@@ -9,10 +15,16 @@ import {
   drainStack,
   type EngineRegistry,
   type EngineState,
+  type ResolutionFrame,
   type RulePackOverlay,
 } from '@u3k/engine';
 
-import { BASE_U3K_RULE_PACK, createCardInstance } from '../../../index.js';
+import {
+  BASE_U3K_RULE_PACK,
+  LIGHTNING_JUDGE_HOOK,
+  POLICY_PRESETS,
+  createCardInstance,
+} from '../../../index.js';
 
 interface SeatSpec {
   id: string;
@@ -93,6 +105,19 @@ function passCurrent(registry: EngineRegistry, state: EngineState): EngineState 
       promptId: state.pendingPrompt!.id,
     }),
   );
+}
+
+/** Build a LIGHTNING_JUDGE frame so edge cases can drive the hook directly. */
+function lightningJudgeFrame(playerId: string): ResolutionFrame {
+  return {
+    frameId: `audit_judge_${playerId}`,
+    event: { id: `audit_judge_${playerId}`, type: 'LIGHTNING_JUDGE', playerId },
+    phase: 'APPLY',
+    canceled: false,
+    cursor: 2,
+    locals: {},
+    resolvedTriggerIds: [],
+  };
 }
 
 describe('base-v1 audit conflicts regression', () => {
@@ -1077,5 +1102,439 @@ describe('base-v1 audit conflicts regression', () => {
       );
     }
     expect(m.logs.some((entry) => entry.effectSource === 'menghuo.huoshou:redirect_nanman_turn')).toBe(false);
+  });
+
+  it('25. Gaoshun 禁酒 in party_chaos: normal-turn 酒/酒杀 still converts to 杀, but inside a duel it does not', () => {
+    const normal = buildScenario({
+      policyOverrides: POLICY_PRESETS.party_chaos,
+      seats: [
+        { id: 'p1', generalSlug: 'gaoshun', hand: ['jiu_red', 'jiu_sha_red', 'ice_sha_blue'] },
+        { id: 'p2', hand: ['earth_sha_yellow'] },
+      ],
+    });
+    const helpers = createEngineHelpers(normal.state, normal.registry);
+    const jiuView = helpers.queryCardView('p1', playerOf(normal.state, 'p1').hand[0]!);
+    const jiuShaView = helpers.queryCardView('p1', playerOf(normal.state, 'p1').hand[1]!);
+    expect(jiuView.slug).toBe('wind_sha');
+    expect(jiuView.tags).not.toContain('jiu');
+    expect(jiuShaView.slug).toBe('wind_sha');
+    expect(jiuShaView.tags).not.toContain('jiu_sha');
+
+    let n = ok(
+      dispatchAction(normal.state, normal.registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: handUid(normal.state, 'p1', 'jiu_red'),
+        promptId: normal.state.pendingPrompt!.id,
+      }),
+    );
+    expect(n.challenge).toBeNull();
+    expect(n.baseCard.effectiveSlug).toBe('wind_sha');
+    expect(n.logs.filter((entry) => entry.effectSource === 'gaoshun.jinjiu')).toHaveLength(1);
+
+    n = passCurrent(normal.registry, n);
+    expect(n.pendingPrompt?.playerId).toBe('p1');
+    n = ok(
+      dispatchAction(n, normal.registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: handUid(n, 'p1', 'jiu_sha_red'),
+        promptId: n.pendingPrompt!.id,
+      }),
+    );
+    expect(n.challenge).toBeNull();
+    expect(n.baseCard.card?.slug).toBe('wind_sha');
+    expect(n.logs.filter((entry) => entry.effectSource === 'gaoshun.jinjiu')).toHaveLength(2);
+
+    const duel = buildScenario({
+      policyOverrides: POLICY_PRESETS.party_chaos,
+      startingPlayerId: 'p2',
+      seats: [
+        { id: 'p1', generalSlug: 'gaoshun', hand: ['jiu_sha_red', 'ice_sha_blue'] },
+        { id: 'p2', hand: ['jue_dou_red', 'earth_sha_yellow'] },
+      ],
+    });
+    let d = ok(
+      dispatchAction(duel.state, duel.registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p2',
+        cardUid: handUid(duel.state, 'p2', 'jue_dou_red'),
+        targetIds: ['p1'],
+        promptId: duel.state.pendingPrompt!.id,
+      }),
+    );
+    expect(d.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+    const inside = createEngineHelpers(d, duel.registry).queryCardView(
+      'p1',
+      playerOf(d, 'p1').hand.find((card) => card.defId === 'jiu_sha_red')!,
+    );
+    // Inside a 决斗 the 禁酒 conversion is off: the card stays a 酒杀.
+    expect(inside.slug).toBe('jiu_sha');
+    expect(d.logs.filter((entry) => entry.effectSource === 'gaoshun.jinjiu')).toHaveLength(0);
+    if (d.pendingPrompt?.kind !== 'RESPOND_CHALLENGE') throw new Error('expected challenge');
+    expect(d.pendingPrompt.playableCardUids).toContain(handUid(d, 'p1', 'jiu_sha_red'));
+    d = ok(
+      dispatchAction(d, duel.registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: handUid(d, 'p1', 'jiu_sha_red'),
+        promptId: d.pendingPrompt!.id,
+      }),
+    );
+    expect(d.challenge?.active).toBe(true);
+    expect(d.challenge?.kind).toBe('duel');
+    expect(d.logs.filter((entry) => entry.effectSource === 'gaoshun.jinjiu')).toHaveLength(0);
+  });
+
+  it('26. 酒 + 火杀 materialises a 酒杀 base card that keeps sha/mono tags + fire element and can be answered with 闪', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['jiu_red', 'fire_sha_red'] },
+        { id: 'p2', hand: ['shan_wild', 'earth_sha_yellow'] },
+      ],
+    });
+    const jiuUid = handUid(state, 'p1', 'jiu_red');
+    const shaUid = handUid(state, 'p1', 'fire_sha_red');
+    let s = ok(
+      dispatchAction(state, registry, {
+        type: 'PLAY_COMBO',
+        playerId: 'p1',
+        cardUids: [jiuUid, shaUid],
+        asSlug: 'jiu_sha',
+        promptId: state.pendingPrompt!.id,
+      }),
+    );
+    expect(s.baseCard.card?.baseTags).toContain('sha');
+    expect(s.baseCard.card?.baseTags).toContain('mono');
+    expect(s.baseCard.card?.baseTags).toContain('jiu_sha');
+    expect(s.baseCard.card?.element).toBe('fire');
+    expect(s.baseCard.effectiveSlug).toBe('jiu_sha');
+    expect(s.challenge?.kind).toBe('jiusha_chain');
+    expect(s.pendingPrompt?.kind).toBe('RESPOND_CHALLENGE');
+
+    const shanUid = handUid(s, 'p2', 'shan_wild');
+    if (s.pendingPrompt?.kind !== 'RESPOND_CHALLENGE') throw new Error('expected challenge');
+    expect(s.pendingPrompt.playableCardUids).toContain(shanUid);
+    s = ok(
+      dispatchAction(s, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p2',
+        cardUid: shanUid,
+        promptId: s.pendingPrompt!.id,
+      }),
+    );
+    expect(s.discardPile.some((card) => card.uid === shanUid)).toBe(true);
+    expect(s.baseCard.card?.baseTags).toContain('sha');
+    expect(s.baseCard.card?.element).toBe('fire');
+  });
+
+  it('27. Zhenji 倾国 turns an off-colour 雷杀 into 闪 once Lvbu 无双 disabled matchContent', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', generalSlug: 'lvbu', hand: ['fire_sha_red', 'earth_sha_yellow'] },
+        { id: 'p2', generalSlug: 'zhenji', hand: ['thunder_sha_blue', 'tao_red'] },
+      ],
+    });
+    let s = ok(
+      dispatchAction(state, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: handUid(state, 'p1', 'fire_sha_red'),
+        promptId: state.pendingPrompt!.id,
+      }),
+    );
+    expect(s.baseCard.matchContent).toBe(false);
+    expect(s.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(s.pendingPrompt?.playerId).toBe('p2');
+
+    const offColorSha = playerOf(s, 'p2').hand.find((card) => card.defId === 'thunder_sha_blue')!;
+    const view = createEngineHelpers(s, registry).queryCardView('p2', offColorSha);
+    expect(view.color).toBe('blue');
+    expect(view.asSlugs).toContain('shan');
+
+    // Do NOT pass asSlug:'shan' — force QINGGUO_DODGE_HOOK to evaluate
+    // thunderShaMatchesBaseCard when Lvbu disabled base.matchContent.
+    s = ok(
+      dispatchAction(s, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p2',
+        cardUid: offColorSha.uid,
+        promptId: s.pendingPrompt!.id,
+      }),
+    );
+    expect(s.discardPile.some((card) => card.uid === offColorSha.uid)).toBe(true);
+    expect(s.challenge).toBeNull();
+    // The 闪 answered the 杀 base card instead of replacing it.
+    expect(s.baseCard.card?.defId).toBe('fire_sha_red');
+    expect(s.pendingPrompt?.playerId).not.toBe('p2');
+  });
+
+  it('28. Nanman bypass hardening: illegal card, empty RESPOND_CARDS and PASS never skip a legal same-colour 杀', () => {
+    const { registry, state } = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['nanmanruqin_wild'] },
+        { id: 'p2', hand: ['fire_sha_red', 'tao_red', 'ice_sha_blue'] },
+        { id: 'p3', hand: ['earth_sha_yellow'] },
+      ],
+    });
+    let s = ok(
+      dispatchAction(state, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p1',
+        cardUid: handUid(state, 'p1', 'nanmanruqin_wild'),
+        promptId: state.pendingPrompt!.id,
+      }),
+    );
+    s = ok(
+      dispatchAction(s, registry, {
+        type: 'RESPOND_COLOR',
+        playerId: 'p1',
+        promptId: s.pendingPrompt!.id,
+        color: 'red',
+      }),
+    );
+    expect(s.pendingPrompt?.kind).toBe('RESPOND_NANMAN');
+    expect(s.pendingPrompt?.playerId).toBe('p2');
+    const handBefore = playerOf(s, 'p2').hand.map((card) => card.uid);
+    expect(handBefore).toHaveLength(3);
+
+    // (a) A red but non-【杀】 card must not count as a response.
+    const illegal = dispatchAction(s, registry, {
+      type: 'PLAY_CARD',
+      playerId: 'p2',
+      cardUid: handUid(s, 'p2', 'tao_red'),
+      promptId: s.pendingPrompt!.id,
+    });
+    expect(illegal.ok).toBe(true);
+    if (!illegal.ok) throw new Error(illegal.error);
+    const promptAfterIllegal = illegal.state.pendingPrompt;
+    expect(promptAfterIllegal?.kind).toBe('RESPOND_NANMAN');
+    expect(promptAfterIllegal?.id).not.toBe(s.pendingPrompt!.id);
+    expect(promptAfterIllegal?.canPass).toBe(false);
+    expect(playerOf(illegal.state, 'p2').hand.map((card) => card.uid)).toEqual(handBefore);
+    s = illegal.state;
+
+    // (b) An empty RESPOND_CARDS must re-open the prompt instead of drawing 1.
+    const empty = dispatchAction(s, registry, {
+      type: 'RESPOND_CARDS',
+      playerId: 'p2',
+      promptId: s.pendingPrompt!.id,
+      cardUids: [],
+    });
+    expect(empty.ok).toBe(true);
+    if (!empty.ok) throw new Error(empty.error);
+    const promptAfterEmpty = empty.state.pendingPrompt;
+    if (promptAfterEmpty?.kind !== 'RESPOND_NANMAN') throw new Error('expected nanman');
+    expect(promptAfterEmpty.id).not.toBe(s.pendingPrompt!.id);
+    expect(promptAfterEmpty.playableShaUids).toEqual([handUid(empty.state, 'p2', 'fire_sha_red')]);
+    expect(playerOf(empty.state, 'p2').hand.map((card) => card.uid)).toEqual(handBefore);
+    s = empty.state;
+
+    // (c) PASS is hard-rejected while a legal 【杀】 is held: no free skip, no draw.
+    const pass = dispatchAction(s, registry, {
+      type: 'PASS',
+      playerId: 'p2',
+      promptId: s.pendingPrompt!.id,
+    });
+    expect(pass.ok).toBe(false);
+    expect(s.pendingPrompt?.kind).toBe('RESPOND_NANMAN');
+    expect(playerOf(s, 'p2').hand.map((card) => card.uid)).toEqual(handBefore);
+
+    // The legal same-colour 【杀】 still resolves and leaves the hand exactly once.
+    const legalUid = handUid(s, 'p2', 'fire_sha_red');
+    s = ok(
+      dispatchAction(s, registry, {
+        type: 'PLAY_CARD',
+        playerId: 'p2',
+        cardUid: legalUid,
+        promptId: s.pendingPrompt!.id,
+      }),
+    );
+    expect(playerOf(s, 'p2').hand.map((card) => card.uid)).not.toContain(legalUid);
+    expect(playerOf(s, 'p2').hand).toHaveLength(handBefore.length - 1);
+    expect(s.discardPile.some((card) => card.uid === legalUid)).toBe(true);
+  });
+
+  it('29. Shandian edge cases: empty piles keep the card, stacked lightnings resolve LIFO, and a lone player cannot loop', () => {
+    // (a) Empty deck AND empty discard: keep the 闪电 attached, lose nothing.
+    const emptyPiles = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['tao_red'] },
+        { id: 'p2', hand: ['earth_sha_yellow'] },
+      ],
+    });
+    emptyPiles.state.stack = [];
+    emptyPiles.state.pendingPrompt = null;
+    emptyPiles.state.pendingContinuation = null;
+    emptyPiles.state.deck = [];
+    emptyPiles.state.discardPile = [];
+    const lonelyLightning = createCardInstance('shandian_wild', 'storm_alone');
+    const emptyP1 = playerOf(emptyPiles.state, 'p1');
+    emptyP1.lightningCards = [lonelyLightning];
+    emptyP1.hasLightning = true;
+    LIGHTNING_JUDGE_HOOK.run(
+      emptyPiles.state,
+      lightningJudgeFrame('p1'),
+      createEngineHelpers(emptyPiles.state, emptyPiles.registry),
+    );
+    expect(playerOf(emptyPiles.state, 'p1').lightningCards?.map((card) => card.uid)).toEqual([
+      'storm_alone',
+    ]);
+    expect(playerOf(emptyPiles.state, 'p1').hasLightning).toBe(true);
+    expect(emptyPiles.state.deck).toHaveLength(0);
+    expect(emptyPiles.state.discardPile).toHaveLength(0);
+    expect(emptyPiles.state.stack).toHaveLength(0);
+
+    // (b) Two lightnings hit thunder_sha: the 1st RESOLVE_TRICK sits on top of the
+    // 2nd LIGHTNING_JUDGE (LIFO), so its draw-5 happens BEFORE the 2nd judgment.
+    const stacked = buildScenario({
+      seats: [
+        { id: 'p1', hand: [] },
+        { id: 'p2', hand: ['earth_sha_yellow'] },
+        { id: 'p3', hand: ['water_sha_green'] },
+      ],
+    });
+    stacked.state.stack = [];
+    stacked.state.pendingPrompt = null;
+    stacked.state.pendingContinuation = null;
+    stacked.state.discardPile = [];
+    const judgeThunder = createCardInstance('thunder_sha_red', 'l_judge1');
+    const drawFive = [
+      'fire_sha_red',
+      'ice_sha_blue',
+      'earth_sha_yellow',
+      'water_sha_green',
+      'wind_sha_blue',
+    ].map((defId, index) => createCardInstance(defId, `l_draw_${index}_${defId}`));
+    const judgeMiss = createCardInstance('tao_red', 'l_judge2');
+    // Padding keeps the later seat's own judgment a miss, so the harness stops on
+    // that seat's TURN_ACTION prompt instead of recycling the deck.
+    const padding = ['tao_red', 'tao_red', 'tao_red', 'tao_red'].map((defId, index) =>
+      createCardInstance(defId, `l_pad_${index}`),
+    );
+    stacked.state.deck = [judgeThunder, ...drawFive, judgeMiss, ...padding];
+    const stormA = createCardInstance('shandian_wild', 'storm_a');
+    const stormB = createCardInstance('shandian_wild', 'storm_b');
+    const stackedP1 = playerOf(stacked.state, 'p1');
+    stackedP1.lightningCards = [stormA, stormB];
+    stackedP1.hasLightning = true;
+
+    LIGHTNING_JUDGE_HOOK.run(
+      stacked.state,
+      lightningJudgeFrame('p1'),
+      createEngineHelpers(stacked.state, stacked.registry),
+    );
+    expect(stacked.state.stack.map((frame) => frame.event.type)).toEqual([
+      'LIGHTNING_JUDGE',
+      'RESOLVE_TRICK',
+    ]);
+    drainStack(stacked.state, stacked.registry);
+    // draw-5 drew deck positions 2-6; the 2nd lightning only then judged tao_red.
+    expect(playerOf(stacked.state, 'p1').hand.map((card) => card.defId)).toEqual(
+      drawFive.map((card) => card.defId),
+    );
+    expect(playerOf(stacked.state, 'p1').hand.map((card) => card.uid)).not.toContain('l_judge2');
+    expect(playerOf(stacked.state, 'p1').lightningCards ?? []).toHaveLength(0);
+    expect(playerOf(stacked.state, 'p1').hasLightning).toBe(false);
+    // The 2nd lightning passed to p2, and p2's own missing judgment passed it to p3.
+    expect(playerOf(stacked.state, 'p3').lightningCards?.map((card) => card.uid)).toEqual([
+      'storm_b',
+    ]);
+    expect(playerOf(stacked.state, 'p3').hasLightning).toBe(true);
+    expect(stacked.state.discardPile.map((card) => card.uid)).toEqual(
+      expect.arrayContaining(['l_judge1', 'storm_a', 'l_judge2']),
+    );
+
+    // (c) Only one active player left and the lightning misses: keep it, do not re-queue.
+    const solo = buildScenario({
+      seats: [
+        { id: 'p1', hand: ['tao_red'] },
+        { id: 'p2', hand: [] },
+      ],
+    });
+    solo.state.stack = [];
+    solo.state.pendingPrompt = null;
+    solo.state.pendingContinuation = null;
+    solo.state.discardPile = [];
+    solo.state.deck = [createCardInstance('tao_red', 'solo_judge')];
+    playerOf(solo.state, 'p2').hasLeftGame = true;
+    const soloStorm = createCardInstance('shandian_wild', 'storm_solo');
+    const soloP1 = playerOf(solo.state, 'p1');
+    soloP1.lightningCards = [soloStorm];
+    soloP1.hasLightning = true;
+    const soloHelpers = createEngineHelpers(solo.state, solo.registry);
+    expect(() => {
+      LIGHTNING_JUDGE_HOOK.run(solo.state, lightningJudgeFrame('p1'), soloHelpers);
+      LIGHTNING_JUDGE_HOOK.run(solo.state, lightningJudgeFrame('p1'), soloHelpers);
+    }).not.toThrow();
+    expect(solo.state.stack).toHaveLength(0);
+    expect(playerOf(solo.state, 'p1').lightningCards?.map((card) => card.uid)).toEqual([
+      'storm_solo',
+    ]);
+    expect(playerOf(solo.state, 'p1').hasLightning).toBe(true);
+    expect(playerOf(solo.state, 'p2').hasLightning).toBe(false);
+  });
+
+  it('30. identity leave during a jiusha_chain clears the challenge so pendingWinChecks is not stalled', () => {
+    const { registry, state } = buildScenario({
+      mode: 'identity_team',
+      seats: [
+        { id: 'p1', hand: [] },
+        { id: 'p2', hand: ['ice_sha_blue'] },
+        { id: 'p3', hand: ['earth_sha_yellow'] },
+        { id: 'p4', hand: ['water_sha_green'] },
+      ],
+    });
+    state.stack = [];
+    state.pendingPrompt = null;
+    state.pendingContinuation = null;
+    state.currentPlayerId = 'p1';
+    state.challenge = {
+      active: true,
+      kind: 'jiusha_chain',
+      penalty: 2,
+      sourcePlayerId: 'p1',
+      lastCardSlug: 'jiu_sha',
+      onlyWeijisifuAllowed: false,
+    };
+    // Deferred win check that can only resolve once the challenge is gone.
+    state.pendingWinChecks = [{ candidatePlayerId: 'p1' }];
+
+    const helpers = createEngineHelpers(state, registry);
+    helpers.pushEvent({ type: 'CHECK_WIN', candidatePlayerId: 'p1', reason: 'empty_hand' });
+    drainStack(state, registry);
+
+    expect(playerOf(state, 'p1').hasLeftGame).toBe(true);
+    expect(state.challenge).toBeNull();
+    // Narrow the re-armed prompt explicitly: assigning null above keeps TS's flow type narrow.
+    const leavePrompt = state.pendingPrompt as PendingPrompt | null;
+    expect(leavePrompt?.kind).toBe('CHOOSE_COLOR');
+    if (leavePrompt?.kind !== 'CHOOSE_COLOR') throw new Error('expected leave colour prompt');
+    expect(leavePrompt.playerId).toBe('p1');
+
+    let s = ok(
+      dispatchAction(state, registry, {
+        type: 'RESPOND_COLOR',
+        playerId: 'p1',
+        promptId: leavePrompt.id,
+        color: 'red',
+      }),
+    );
+    expect(s.pendingPrompt?.kind).toBe('CHOOSE_TARGET');
+    s = ok(
+      dispatchAction(s, registry, {
+        type: 'RESPOND_TARGETS',
+        playerId: 'p1',
+        promptId: s.pendingPrompt!.id,
+        targetIds: ['p2'],
+      }),
+    );
+    // The turn flow resumes normally (not a stuck challenge step), then the
+    // deferred win check is consumed on the next stack-empty pass.
+    expect(s.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(s.pendingPrompt?.playerId).toBe('p2');
+    s = passCurrent(registry, s);
+    expect(s.pendingWinChecks).toEqual([]);
+    expect(s.challenge).toBeNull();
   });
 });
