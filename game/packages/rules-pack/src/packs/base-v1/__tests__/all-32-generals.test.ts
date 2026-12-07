@@ -103,8 +103,9 @@ describe('All 32 Generals Registry & Cross-General Interactions', () => {
     });
     expect(res.ok).toBe(true);
 
-    // 诸葛亮与张飞手牌均保持原样（离间被空城拦截）
+    // 诸葛亮【空城】只让自己免疫洗混：手牌顺序完全不变；
+    // 张飞没有【空城】，仍参与洗混（仅顺序变化，牌集合不变）。
     expect(res.state.players[1]!.hand.map((c) => c.uid)).toEqual(p2HandBefore);
-    expect(res.state.players[2]!.hand.map((c) => c.uid)).toEqual(p3HandBefore);
+    expect(res.state.players[2]!.hand.map((c) => c.uid).sort()).toEqual([...p3HandBefore].sort());
   });
 });

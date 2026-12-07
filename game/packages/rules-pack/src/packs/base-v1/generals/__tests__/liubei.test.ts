@@ -312,7 +312,7 @@ describe('刘备【激将】', () => {
     expect(declinedAll.state.players[2]!.hand).toHaveLength(1);
   });
 
-  it('is unavailable inside a 决战 or after 刘备 has already played a card', () => {
+  it('is unavailable after 刘备 already played, but available as a duel responder', () => {
     const { registry, state } = createLiubeiMatch({
       p1: ['tao_red', 'wind_sha_blue'],
       p2: ['earth_sha_red'],
@@ -334,7 +334,8 @@ describe('刘备【激将】', () => {
       lastCardSlug: 'jiu_sha',
       onlyWeijisifuAllowed: false,
     };
-    expect(jijiang.activeSkill!.canActivate(state, 'p1', helpers)).toBe(false);
+    // 刘备是这场决战的响应者：【激将】仍可发动。
+    expect(jijiang.activeSkill!.canActivate(state, 'p1', helpers)).toBe(true);
   });
 });
 

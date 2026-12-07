@@ -129,7 +129,9 @@ describe('关羽【武圣】', () => {
     expect(resolved.challenge?.penalty).toBe(2);
     expect(resolved.challenge?.sourcePlayerId).toBe('guanyu');
     expect(resolved.challenge?.lastCardSlug).toBe('jiu_sha');
-    expect(resolved.baseCard.card?.slug).toBe('wind_sha');
+    // 基准牌物料化为【酒杀】牌面，uid 仍是那张蓝色【风杀】。
+    expect(resolved.baseCard.card?.slug).toBe('jiu_sha');
+    expect(resolved.baseCard.card?.uid).toBe(blueSha.uid);
 
     const challengePrompt = resolved.pendingPrompt;
     expect(challengePrompt?.kind).toBe('RESPOND_CHALLENGE');
@@ -163,7 +165,8 @@ describe('关羽【武圣】', () => {
     expect(resolved.challenge?.kind).toBe('jiusha_chain');
     expect(resolved.challenge?.penalty).toBe(2);
     expect(resolved.challenge?.lastCardSlug).toBe('jiu_sha');
-    expect(resolved.baseCard.card?.slug).toBe('fire_sha');
+    expect(resolved.baseCard.card?.slug).toBe('jiu_sha');
+    expect(resolved.baseCard.card?.uid).toBe(greenSha.uid);
 
     const challengePrompt = resolved.pendingPrompt;
     expect(challengePrompt?.kind).toBe('RESPOND_CHALLENGE');

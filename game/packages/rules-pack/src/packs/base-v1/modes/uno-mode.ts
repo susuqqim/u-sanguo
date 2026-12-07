@@ -61,10 +61,19 @@ function hasYingzi(player: PlayerState): boolean {
   );
 }
 
-/** Normal monochrome faces only: no 决战/选色 tricks, no 闪电, no wild. */
-function isNormalOpeningCard(card: { baseColor: string; slug: string; baseTags: string[] }): boolean {
+/**
+ * Normal monochrome basics only (elemental 杀 / 酒 / 桃): no wilds, no 酒杀,
+ * and no tricks — 决战 / 乐不思蜀 / 斗转星移 / 铁索连环 / 闪电 are all rejected.
+ */
+function isNormalOpeningCard(card: {
+  baseColor: string;
+  kind: string;
+  slug: string;
+  baseTags: string[];
+}): boolean {
   if (card.baseColor === 'wild') return false;
-  if (card.slug === 'shandian') return false;
+  if (card.kind === 'trick') return false;
+  if (card.slug === 'jiu_sha') return false;
   if (card.baseTags.includes('picks_color')) return false;
   if (card.baseTags.includes('starts_challenge')) return false;
   return true;

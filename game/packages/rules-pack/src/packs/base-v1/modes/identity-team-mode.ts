@@ -17,6 +17,7 @@ import type {
 
 const LEAVE_COLOR_HANDLER_KEY = 'mode:identity_team:leave_color';
 const LEAVE_NEXT_HANDLER_KEY = 'mode:identity_team:leave_next';
+const INITIAL_COLOR_HANDLER_KEY = 'mode:identity_team:initial_color';
 
 const DEFAULT_STARTING_HAND = 7;
 const YINGZI_STARTING_HAND = 6;
@@ -37,8 +38,9 @@ function findPlayer(state: EngineState, playerId: PlayerId): PlayerState | undef
 /**
  * Optional house-rule switches live in `policy.customFlags` until the policy
  * contract grows dedicated fields. `canFinishWithWildCard` defaults to true;
- * `canFinishWithCanceledTrick` defaults to the pack-wide
- * `wuxieBouncesLastTrick` switch.
+ * `canFinishWithCanceledTrick` defaults to the pack-wide `wuxieBouncesLastTrick`
+ * switch: when it is on, a canceled last trick bounces back into hand and the
+ * empty-hand leave is prevented (same semantics as `uno-mode`).
  */
 function policyFlag(
   state: EngineState,
@@ -79,8 +81,9 @@ function distributionFor(playerCount: number): Distribution {
       return { lord: 1, loyalist: 3, rebel: 3, spy: 1 };
     case 3:
       return { lord: 1, loyalist: 0, rebel: 1, spy: 1 };
+    // 2-player identity always pairs 主公 (warm) with 内奸 (cold) per rulebook.
     case 2:
-      return { lord: 1, loyalist: 0, rebel: 1, spy: 0 };
+      return { lord: 1, loyalist: 0, rebel: 0, spy: 1 };
     default:
       return { lord: 1, loyalist: 0, rebel: 0, spy: 0 };
   }
@@ -163,12 +166,43 @@ function dealStartingHands(state: EngineState, helpers: EngineHelpers): void {
   }
 }
 
-/** Opens on the first non-wild card; skipped cards are shuffled back. */
-function openBaseCard(state: EngineState, helpers: EngineHelpers): void {
+/**
+ * Only normal mono basic faces are legal openings: elemental 杀 / 酒 / 桃.
+ * Wilds, 决战/选色/闪电 tricks, 酒杀 and the disruptive mono tricks are rejected.
+ */
+const NON_OPENING_SLUGS: ReadonlySet<string> = new Set([
+  'jiu_sha',
+  'jue_dou',
+  'le_bu_si_shu',
+  'dou_zhuan_xing_yi',
+  'tie_suo_lian_huan',
+  'shandian',
+]);
+
+function isNormalMonoBasicCard(card: {
+  baseColor: string;
+  kind: string;
+  slug: string;
+  baseTags: string[];
+}): boolean {
+  if (card.baseColor === 'wild') return false;
+  if (card.kind === 'trick') return false;
+  if (NON_OPENING_SLUGS.has(card.slug)) return false;
+  if (card.baseTags.includes('picks_color')) return false;
+  if (card.baseTags.includes('starts_challenge')) return false;
+  return true;
+}
+
+function baseColorOf(card: { baseColor: string }): MonoColor | null {
+  return card.baseColor === 'wild' ? null : (card.baseColor as MonoColor);
+}
+
+/** Redraws until the opening card is a normal mono basic; skipped cards are shuffled back. */
+function openWithNormalMono(state: EngineState, helpers: EngineHelpers): void {
   const deck = state.deck;
   if (deck.length === 0) return;
 
-  const found = deck.findIndex((card) => card.baseColor !== 'wild');
+  const found = deck.findIndex(isNormalMonoBasicCard);
   const index = found < 0 ? 0 : found;
   const skipped = deck.splice(0, index);
   const [base] = deck.splice(0, 1);
@@ -179,8 +213,30 @@ function openBaseCard(state: EngineState, helpers: EngineHelpers): void {
     state.deck = helpers.shuffle(deck);
   }
 
-  helpers.setBaseCard(base, base.baseColor === 'wild' ? null : base.baseColor, true);
+  helpers.setBaseCard(base, baseColorOf(base), true);
+  log(helpers, { type: 'system', text: `开局基准牌：${base.nameCn}（重翻至普通单色牌）` });
+}
+
+/** Opens on any card; a wild opening hands colour choice to the starting player. */
+function openWithAnyCard(state: EngineState, helpers: EngineHelpers): void {
+  const [base] = state.deck.splice(0, 1);
+  if (!base) return;
+
+  const color = baseColorOf(base);
+  helpers.setBaseCard(base, color, true);
   log(helpers, { type: 'system', text: `开局基准牌：${base.nameCn}` });
+
+  if (color !== null) return;
+
+  const prompt: ColorPromptPayload = {
+    kind: 'CHOOSE_COLOR',
+    playerId: state.currentPlayerId,
+    title: '选择开局基准色',
+    description: '开局翻出多色牌，请为它指定基准色。',
+    canPass: false,
+    allowedColors: [...COLOR_CHOICES],
+  };
+  helpers.suspendForPrompt(prompt, INITIAL_COLOR_HANDLER_KEY, { baseCardUid: base.uid });
 }
 
 function setupMatch(state: EngineState, helpers: EngineHelpers): void {
@@ -191,7 +247,12 @@ function setupMatch(state: EngineState, helpers: EngineHelpers): void {
   }
 
   dealStartingHands(state, helpers);
-  openBaseCard(state, helpers);
+
+  if (state.policy.initialBaseCardPolicy === 'allow_any_start_player_picks_color') {
+    openWithAnyCard(state, helpers);
+  } else {
+    openWithNormalMono(state, helpers);
+  }
 
   state.phase = 'playing';
   log(helpers, {
@@ -258,7 +319,7 @@ const beforeCheckWinHook: EventHook = {
       'canFinishWithCanceledTrick',
       state.policy.wuxieBouncesLastTrick,
     );
-    if (event.lastTrickCanceled === true && !bouncesCanceledTrick && event.lastPlayedCard) {
+    if (event.lastTrickCanceled === true && bouncesCanceledTrick && event.lastPlayedCard) {
       const card = event.lastPlayedCard;
       state.discardPile = state.discardPile.filter((entry) => entry.uid !== card.uid);
       candidate.hand.push(card);
@@ -297,9 +358,45 @@ interface LeavePromptMeta {
   aliveIds?: PlayerId[];
 }
 
+/**
+ * 闪电 attached to a leaving player must not vanish: hand them to the next
+ * active player, or discard them when nobody is left to judge.
+ */
+function handOffLightning(state: EngineState, helpers: EngineHelpers, player: PlayerState): void {
+  const attached = player.lightningCards ?? [];
+  player.lightningCards = [];
+  player.hasLightning = false;
+  if (attached.length === 0) return;
+
+  let cursor = player.id;
+  for (let step = 0; step < state.players.length; step += 1) {
+    cursor = helpers.getNextPlayerId(cursor);
+    if (cursor === player.id) break;
+    const next = findPlayer(state, cursor);
+    if (!next || next.hasLeftGame) continue;
+    next.lightningCards = [...(next.lightningCards ?? []), ...attached];
+    next.hasLightning = true;
+    log(helpers, {
+      type: 'system',
+      actorId: player.id,
+      targetIds: [next.id],
+      text: `${player.name} 离场，${attached.length} 张【闪电】转交给 ${next.name}。`,
+    });
+    return;
+  }
+
+  for (const card of attached) state.discardPile.push(card);
+  log(helpers, {
+    type: 'system',
+    actorId: player.id,
+    text: `${player.name} 离场且无其他在场角色，${attached.length} 张【闪电】弃置。`,
+  });
+}
+
 function markLeft(state: EngineState, helpers: EngineHelpers, player: PlayerState): void {
   player.hasLeftGame = true;
   player.identityRevealed = true;
+  handOffLightning(state, helpers, player);
   for (const card of player.hand) state.discardPile.push(card);
   player.hand = [];
 
@@ -442,6 +539,22 @@ export const IDENTITY_TEAM_MODE_PLUGIN: ModePlugin = {
   setupMatch,
   hooks: [lordFirstHook, beforeCheckWinHook, applyCheckWinHook, afterCheckWinHook],
   continuations: [
+    {
+      key: INITIAL_COLOR_HANDLER_KEY,
+      handle(state, action, continuation, _frame, helpers) {
+        if (action.type !== 'RESPOND_COLOR') return;
+        const base = state.baseCard.card;
+        if (!base) return;
+        const expectedUid = continuation.meta?.baseCardUid;
+        if (typeof expectedUid === 'string' && expectedUid !== base.uid) return;
+        helpers.setBaseCard(base, action.color, true);
+        log(helpers, {
+          type: 'system',
+          actorId: action.playerId,
+          text: `开局基准色选定：${action.color}`,
+        });
+      },
+    },
     {
       key: LEAVE_COLOR_HANDLER_KEY,
       handle(state, action, continuation, _frame, helpers) {

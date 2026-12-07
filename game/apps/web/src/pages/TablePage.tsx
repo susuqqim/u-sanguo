@@ -335,15 +335,24 @@ function SelfTableStation({
           )}
         </button>
 
-        {/* Tucked physical 【闪电】 card on self */}
+        {/* Tucked physical 【闪电】 card(s) on self */}
         {player?.hasLightning && (
-          <img
-            src={shandianUrl}
-            alt="面前有闪电"
-            title="你面前挂有【闪电】：下回合开始需判定"
-            draggable={false}
-            className="u3k-phys-card pointer-events-none absolute -right-4 top-0 z-20 w-11 rotate-[14deg] object-contain"
-          />
+          <div
+            className="pointer-events-none absolute -right-4 top-0 z-20 rotate-[14deg]"
+            title={`你面前挂有【闪电】${(player.lightningCount ?? 1) > 1 ? ` ×${player.lightningCount}` : ''}：下回合开始需判定`}
+          >
+            <img
+              src={shandianUrl}
+              alt="面前有闪电"
+              draggable={false}
+              className="u3k-phys-card w-11 object-contain"
+            />
+            {(player.lightningCount ?? 1) > 1 && (
+              <span className="absolute -right-1.5 -top-1.5 rounded-full border border-amber-200 bg-rose-700 px-1.5 py-0.2 text-[10px] font-black leading-tight text-amber-50 shadow">
+                ×{player.lightningCount}
+              </span>
+            )}
+          </div>
         )}
 
         {/* Hover skill parchment bubble anchored above-left of your general card */}

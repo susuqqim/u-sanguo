@@ -195,14 +195,14 @@ describe('许褚【裸衣】', () => {
     expect(activated.state.players[0]!.hand).toHaveLength(2);
   });
 
-  it('cannot be activated without a 【酒】 in hand', () => {
+  it('can be activated without a 【酒】 in hand (draws 1 first)', () => {
     const { registry, state } = setupLuoyiMatch(['wind_sha_blue', 'tao_red']);
 
     const activated = activateLuoyi(registry, state);
 
-    expect(activated.ok).toBe(false);
-    expect(activated.error).toContain(XUCHU_SKILL_LUOYI);
-    expect(activated.state.players[0]!.turnFlags.luoyiUsed).toBeUndefined();
-    expect(activated.state.players[0]!.hand).toHaveLength(2);
+    // 【裸衣】先摸 1 张再判断：摸到【酒】则立即转化，摸不到也照常结算。
+    expect(activated.ok).toBe(true);
+    expect(activated.state.players[0]!.turnFlags.luoyiUsed).toBe(true);
+    expect(activated.state.players[0]!.hand.length).toBeGreaterThanOrEqual(2);
   });
 });

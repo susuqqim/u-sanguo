@@ -364,6 +364,18 @@ export function BaseCardArea({
                 仅留色
               </span>
             )}
+
+            {/* 视同/当作转化 stamp when effectiveSlug differs from printed card art */}
+            {baseCard.card &&
+              baseCard.effectiveSlug &&
+              !baseCard.card.assetPaths.webp1x.includes(baseCard.effectiveSlug) && (
+                <span
+                  title={`本张基准牌通过技能视同【${baseCard.card.nameCn}】结算与匹配`}
+                  className="u3k-serif u3k-seal-stamp absolute -right-4 -top-2 z-30 whitespace-nowrap rounded-md border-2 border-amber-200 bg-gradient-to-br from-amber-700 to-amber-950 px-2 py-0.5 text-[11px] font-bold tracking-wider text-amber-50 shadow-lg"
+                >
+                  视为{baseCard.card.nameCn}
+                </span>
+              )}
           </div>
 
           {/* Subtle engraved caption underneath pile */}

@@ -137,7 +137,8 @@ describe('identity distribution', () => {
     );
 
     const two = createIdentityMatch(2);
-    expect(two.players.map((player) => player.identity).sort()).toEqual(['fanzei', 'zhugong'].sort());
+    // 2 人局为「主公 + 内奸」。
+    expect(two.players.map((player) => player.identity).sort()).toEqual(['neijian', 'zhugong'].sort());
   });
 
   it('opens a non-wild base card', () => {

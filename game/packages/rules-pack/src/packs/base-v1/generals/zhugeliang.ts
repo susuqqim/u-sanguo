@@ -106,12 +106,23 @@ const guanxingRevealHook: EventHook = {
       return;
     }
 
+    // 无法打出：不弃置，而是原样放回牌堆顶（同时从手牌撤回，避免复制一张）。
     player.hand = player.hand.filter((card) => card.uid !== revealedCard.uid);
-    helpers.discardCard(revealedCard);
+    state.deck.unshift(revealedCard);
+    if (!state.challenge?.active) {
+      state.turnState.extraPlaysAllowed = Math.max(state.turnState.extraPlaysAllowed, 1);
+    }
+    helpers.pushEvent({
+      type: 'DRAW_CARDS',
+      playerId,
+      count: 0,
+      cause: 'skill',
+      sourceEffectId: GUANXING_SOURCE_ID,
+    });
     helpers.addLog({
       type: 'skill',
       actorId: playerId,
-      text: `【观星】展示的【${revealedCard.nameCn}】无法打出，放回弃牌堆`,
+      text: `【观星】展示的【${revealedCard.nameCn}】此时无法打出，放回牌堆顶`,
       effectSource: GUANXING_SOURCE_ID,
     });
   },
@@ -182,8 +193,8 @@ const guanxingSkill: SkillPlugin = {
       const playerId = action.playerId;
       helpers.markLimitedSkillUsed(playerId, GUANXING_SOURCE_ID);
 
-      // 主动技不结束出牌阶段：结算后回到诸葛亮的行动窗口。
-      if (state.challenge === null) state.turnState.extraPlaysAllowed += 1;
+      // 主动技不结束出牌阶段：展示牌成功打出时已计入出牌数（countTowardsTurnPlay），
+      // 此处不再额外赠送出牌次数；仅当展示牌打不出时由 AFTER 钩子补一次行动。
 
       const topCards = peekTopDeck(state, helpers, GUANXING_PEEK_COUNT);
       if (topCards.length === 0) {
@@ -328,8 +339,18 @@ const kongchengContinuation: ContinuationHandler = {
         : state.stack[state.stack.length - 1]);
     if (!targetFrame) return;
 
-    targetFrame.canceled = true;
-    targetFrame.cancelReason = KONGCHENG_SOURCE_ID;
+    const targetEvent = targetFrame.event;
+    if (targetEvent.type === 'CUSTOM' && targetEvent.customType === 'SHUFFLE_HANDS') {
+      // 【离间】合池洗混：只豁免诸葛亮本人，其他目标照常结算。
+      const list = Array.isArray(targetFrame.locals.immunePlayerIds)
+        ? (targetFrame.locals.immunePlayerIds as unknown[]).filter(isString)
+        : [];
+      if (!list.includes(victimId)) list.push(victimId);
+      targetFrame.locals.immunePlayerIds = list;
+    } else {
+      targetFrame.canceled = true;
+      targetFrame.cancelReason = KONGCHENG_SOURCE_ID;
+    }
 
     helpers.addLog({
       type: 'skill',

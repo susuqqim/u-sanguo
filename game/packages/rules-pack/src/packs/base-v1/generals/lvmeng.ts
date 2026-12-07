@@ -146,7 +146,6 @@ const BOTU_BEFORE_TURN_START_HOOK: EventHook = {
       player.matchFlags[BOTU_ARMED_FLAG] !== true &&
       player.matchFlags[BOTU_RESOLVED_FLAG] !== true &&
       player.wushuangDeclared === true &&
-      player.hand.length > 1 &&
       isBotuHand(state, helpers, player.id)
     );
   },
@@ -197,7 +196,6 @@ const BOTU_TURN_START_HOOK: EventHook = {
     return (
       player.matchFlags[BOTU_RESOLVED_FLAG] !== true &&
       player.wushuangDeclared === true &&
-      player.hand.length > 1 &&
       isBotuHand(state, helpers, player.id)
     );
   },

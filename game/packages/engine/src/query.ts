@@ -60,6 +60,9 @@ function applyCardModifierLayer(
 ): EffectiveCardView {
   let current = view;
   for (const modifier of sortedCardModifiers(registry, layer)) {
+    if (modifier.interactionRuleId && !isRuleEnabled(state, registry, modifier.interactionRuleId)) {
+      continue;
+    }
     if (!modifier.appliesTo(state, ownerId, current)) continue;
     const next = modifier.transform(state, ownerId, current);
     current = {
@@ -116,6 +119,10 @@ export function queryMatchesBaseCard(state: EngineState, view: EffectiveCardView
   if (base.matchContent) {
     if (view.slug === base.card.slug) return true;
     if (view.asSlugs.includes(base.card.slug)) return true;
+    // 高顺【禁酒】把 酒/酒杀 视同普通【杀】：基准牌为通用【杀】时，任何普通【杀】均可响应。
+    if (base.card.slug === 'sha' && !viewHasSlug(view, 'jiu_sha') && view.tags.includes('sha')) {
+      return true;
+    }
   }
   return false;
 }
@@ -245,6 +252,7 @@ export function queryCanPlayCard(
 
   const modifiers = registry.ruleModifiers
     .filter((m) => m.layer === 'L3_PLAY_MATCHING' && typeof m.canPlayCard === 'function')
+    .filter((m) => !m.interactionRuleId || isRuleEnabled(state, registry, m.interactionRuleId))
     .sort((a, b) => a.priority - b.priority);
 
   for (const modifier of modifiers) {
@@ -468,4 +476,115 @@ export function getRulePriority(
   const rule = registry.interactions.get(ruleId);
   if (!rule) return fallback;
   return rule.priority;
+}
+
+export interface AsSlugMaterializationSpec {
+  nameCn: string;
+  kind: CardInstance['kind'];
+  baseTags: CardInstance['baseTags'];
+  element?: CardInstance['element'];
+}
+
+const AS_SLUG_MATERIALIZATIONS: Record<string, AsSlugMaterializationSpec> = {
+  sha: { nameCn: '杀', kind: 'basic', baseTags: ['basic', 'sha'], element: undefined },
+  wind_sha: { nameCn: '风杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'wind' },
+  earth_sha: { nameCn: '土杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'earth' },
+  fire_sha: { nameCn: '火杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'fire' },
+  water_sha: { nameCn: '水杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'water' },
+  ice_sha: { nameCn: '冰杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'ice' },
+  thunder_sha: { nameCn: '雷杀', kind: 'basic', baseTags: ['basic', 'mono', 'sha'], element: 'thunder' },
+  jiu: { nameCn: '酒', kind: 'basic', baseTags: ['basic', 'mono', 'jiu'], element: undefined },
+  jiu_sha: {
+    nameCn: '酒杀',
+    kind: 'basic',
+    baseTags: ['basic', 'jiu_sha', 'challenge'],
+    element: undefined,
+  },
+  tao: { nameCn: '桃', kind: 'basic', baseTags: ['basic', 'mono', 'tao'], element: undefined },
+  shan: { nameCn: '闪', kind: 'basic', baseTags: ['basic', 'wild', 'dodge'], element: undefined },
+  jue_dou: {
+    nameCn: '决斗',
+    kind: 'trick',
+    baseTags: ['trick', 'mono', 'mono_trick', 'duel', 'challenge'],
+    element: undefined,
+  },
+  le_bu_si_shu: {
+    nameCn: '乐不思蜀',
+    kind: 'trick',
+    baseTags: ['trick', 'mono', 'mono_trick'],
+    element: undefined,
+  },
+  dou_zhuan_xing_yi: {
+    nameCn: '斗转星移',
+    kind: 'trick',
+    baseTags: ['trick', 'mono', 'mono_trick'],
+    element: undefined,
+  },
+  tie_suo_lian_huan: {
+    nameCn: '铁索连环',
+    kind: 'trick',
+    baseTags: ['trick', 'mono', 'mono_trick'],
+    element: undefined,
+  },
+  wuzhongshengyou: {
+    nameCn: '无中生有',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick'],
+    element: undefined,
+  },
+  weijisifu: {
+    nameCn: '危机四伏',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick', 'challenge'],
+    element: undefined,
+  },
+  shandian: {
+    nameCn: '闪电',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick'],
+    element: undefined,
+  },
+  wuxiekeji: {
+    nameCn: '无懈可击',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick', 'wuxie'],
+    element: undefined,
+  },
+  toulianghuanzhu: {
+    nameCn: '偷梁换柱',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick', 'affects_hand'],
+    element: undefined,
+  },
+  nanmanruqin: {
+    nameCn: '南蛮入侵',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick'],
+    element: undefined,
+  },
+};
+
+/**
+ * Build the base-card face for a converted play (e.g. 雷杀 → 酒杀) while keeping
+ * the physical card identity (`uid`, `baseColor`, `assetPaths`). The effective
+ * color of the play lives on `BaseCardState.effectiveColor`, not on the card.
+ */
+export function materializeAsSlugBaseCard(
+  card: CardInstance,
+  asSlug: string,
+  effectiveColor?: MonoColor | null,
+): CardInstance {
+  void effectiveColor;
+  if (!asSlug || asSlug === card.slug) return card;
+  const spec = AS_SLUG_MATERIALIZATIONS[asSlug];
+  if (!spec) return { ...card, slug: asSlug };
+  return {
+    ...card,
+    slug: asSlug,
+    nameCn: spec.nameCn,
+    kind: spec.kind,
+    baseTags: [...spec.baseTags],
+    element: spec.element,
+    baseColor: card.baseColor,
+  };
 }

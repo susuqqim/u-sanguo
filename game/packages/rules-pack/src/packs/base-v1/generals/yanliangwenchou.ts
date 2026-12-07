@@ -1,4 +1,5 @@
 import type { PlayerId } from '@u3k/protocol';
+import type { PlayMatchContext } from '@u3k/engine';
 
 import type {
   CardViewModifier,
@@ -6,6 +7,7 @@ import type {
   EngineState,
   EventHook,
   GeneralPlugin,
+  PlayRuleModifier,
   ResolutionFrame,
   SkillPlugin,
 } from '../../../types.js';
@@ -23,9 +25,21 @@ const SHA_TAG = 'sha';
 const FLAG_USED = 'shuangxiongUsed';
 const FLAG_COLOR = 'shuangxiongColor';
 const FLAG_UNLIMITED_DUEL = 'shuangxiongUnlimitedDuel';
+const FLAG_DUEL_ONLY = 'shuangxiongDuelOnly';
 
 type RevealTopDeckEvent = Extract<ResolutionFrame['event'], { type: 'REVEAL_TOP_DECK' }>;
 type PlayCardEvent = Extract<ResolutionFrame['event'], { type: 'PLAY_CARD' }>;
+
+/**
+ * 双雄生效颜色：优先回合内状态 `turnState.shuangxiongColor`，兼容旧的玩家
+ * `turnFlags` 记录（技能激活后立即进入 lostSkills，但仍需本回合同色转换生效）。
+ */
+function shuangxiongColorOf(state: EngineState, playerId: PlayerId): string | undefined {
+  if (state.turnState.shuangxiongColor !== undefined) return state.turnState.shuangxiongColor;
+  const player = state.players.find((candidate) => candidate.id === playerId);
+  const legacy = player?.turnFlags[FLAG_COLOR];
+  return typeof legacy === 'string' ? legacy : undefined;
+}
 
 // ---------------------------------------------------------------------------
 // 双雄：展示牌堆顶
@@ -62,7 +76,10 @@ const SHUANGXIONG_REVEAL_HOOK: EventHook = {
     const player = helpers.getPlayer(playerId);
     const baseColor =
       state.baseCard.effectiveColor ?? state.baseCard.card?.baseColor ?? null;
-    const matches = baseColor !== null && revealed.baseColor === baseColor;
+    const matches =
+      baseColor !== null &&
+      revealed.baseColor !== 'wild' &&
+      revealed.baseColor === baseColor;
 
     if (!matches) {
       state.turnState.custom['shuangxiongEndTurn'] = true;
@@ -85,6 +102,8 @@ const SHUANGXIONG_REVEAL_HOOK: EventHook = {
     }
 
     player.turnFlags[FLAG_COLOR] = revealed.baseColor;
+    state.turnState.shuangxiongColor =
+      revealed.baseColor === 'wild' ? undefined : revealed.baseColor;
     player.turnFlags[FLAG_UNLIMITED_DUEL] = true;
     if (!player.lostSkills.includes(SHUANGXIONG_SKILL_ID)) {
       player.lostSkills.push(SHUANGXIONG_SKILL_ID);
@@ -110,8 +129,7 @@ const SHUANGXIONG_AS_CARD_MODIFIER: CardViewModifier = {
   layer: 'L2_AS_CARD',
   priority: 25,
   appliesTo(state: EngineState, ownerId: PlayerId, view): boolean {
-    const owner = state.players.find((player) => player.id === ownerId);
-    const color = owner?.turnFlags[FLAG_COLOR];
+    const color = shuangxiongColorOf(state, ownerId);
     if (typeof color !== 'string') return false;
     if (view.color !== color) return false;
     if (!view.tags.includes(SHA_TAG)) return false;
@@ -142,8 +160,7 @@ const SHUANGXIONG_CONVERT_PLAY_HOOK: EventHook = {
     const event = frame.event as PlayCardEvent;
     if (event.type !== 'PLAY_CARD') return false;
     if (event.asSlug === JUE_DOU_SLUG || event.asSlug === JIU_SHA_SLUG) return false;
-    const player = state.players.find((candidate) => candidate.id === event.playerId);
-    const color = player?.turnFlags[FLAG_COLOR];
+    const color = shuangxiongColorOf(state, event.playerId);
     if (typeof color !== 'string') return false;
     const card = event.cards[event.cards.length - 1];
     if (!card || card.slug === JIU_SHA_SLUG) return false;
@@ -154,6 +171,8 @@ const SHUANGXIONG_CONVERT_PLAY_HOOK: EventHook = {
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
     const event = frame.event as PlayCardEvent;
     if (event.type !== 'PLAY_CARD') return;
+    // 显式指定的【决斗】/【酒杀】不再被同色转换覆盖。
+    if (event.asSlug === JUE_DOU_SLUG || event.asSlug === JIU_SHA_SLUG) return;
     const targetSlug = state.challenge?.active ? JIU_SHA_SLUG : JUE_DOU_SLUG;
     event.asSlug = targetSlug;
     helpers.addLog({
@@ -198,7 +217,30 @@ const SHUANGXIONG_UNLIMITED_DUEL_HOOK: EventHook = {
     });
     if (!hasAnotherDuel) return;
 
+    // 结算完【决斗】后开放的无上限窗口只允许继续打【决斗】。
+    state.turnState.custom[FLAG_DUEL_ONLY] = true;
     state.turnState.extraPlaysAllowed = Math.max(state.turnState.extraPlaysAllowed, 1);
+  },
+};
+
+/**
+ * `shuangxiongDuelOnly` 生效时（决斗结算后开放的无上限窗口），只有【决斗】
+ * （含同色【杀】转换而来的【决斗】）可出；普通牌一律禁止。
+ */
+const SHUANGXIONG_DUEL_ONLY_MODIFIER: PlayRuleModifier = {
+  id: 'rule:yanliangwenchou.shuangxiong:duel_only',
+  sourceId: SHUANGXIONG_SKILL_ID,
+  layer: 'L3_PLAY_MATCHING',
+  priority: 60,
+  canPlayCard(state: EngineState, ctx: PlayMatchContext, currentAllowed: boolean): boolean {
+    if (state.turnState.custom[FLAG_DUEL_ONLY] !== true) return currentAllowed;
+    if (state.challenge?.active === true) return currentAllowed;
+    if (ctx.playerId !== state.currentPlayerId) return currentAllowed;
+    const view = ctx.view;
+    if (view.slug === JUE_DOU_SLUG || view.asSlugs.includes(JUE_DOU_SLUG)) {
+      return currentAllowed;
+    }
+    return false;
   },
 };
 
@@ -240,6 +282,7 @@ const SHUANGXIONG_SKILL: SkillPlugin = (() => {
       },
     },
     cardModifiers: [SHUANGXIONG_AS_CARD_MODIFIER],
+    ruleModifiers: [SHUANGXIONG_DUEL_ONLY_MODIFIER],
     hooks: [SHUANGXIONG_REVEAL_HOOK, SHUANGXIONG_UNLIMITED_DUEL_HOOK, SHUANGXIONG_CONVERT_PLAY_HOOK],
   };
 })();

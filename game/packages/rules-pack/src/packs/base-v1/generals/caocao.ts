@@ -73,20 +73,28 @@ const JIANXIONG_HOOK: EventHook = {
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = frame.event;
     if (event.type !== 'RESOLVE_TRICK') return false;
+    // Synthetic / partially materialised trick events may omit the card.
+    if (!event.trickCard) return false;
     if (frame.canceled) return false;
     if (!helpers.isRuleEnabled(JIANXIONG_RULE_ID)) return false;
 
     const caocao = findCaocao(state);
     if (!caocao) return false;
-    if (event.targetId !== caocao.id) return false;
+    const targeted =
+      event.targetId === caocao.id || (event.targetIds?.includes(caocao.id) ?? false);
+    if (!targeted) return false;
     return helpers.hasActiveSkill(caocao.id, JIANXIONG_SKILL_ID);
   },
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
     const event = frame.event;
     if (event.type !== 'RESOLVE_TRICK') return;
+    if (!event.trickCard) return;
 
     const caocao = findCaocao(state);
     if (!caocao) return;
+    const targeted =
+      event.targetId === caocao.id || (event.targetIds?.includes(caocao.id) ?? false);
+    if (!targeted) return;
 
     const prompt: YesNoPayload = {
       kind: 'RESPOND_YES_NO',
@@ -124,15 +132,15 @@ const JIANXIONG_CONTINUATION: ContinuationHandler = {
     if (!caocao) return;
 
     const cardUid = isString(meta.cardUid) ? meta.cardUid : undefined;
-    const discardIndex = cardUid
-      ? state.discardPile.findIndex((card) => card.uid === cardUid)
-      : -1;
-    const fromDiscard = discardIndex >= 0 ? state.discardPile[discardIndex] : undefined;
     const fallback = meta.trickCard as CardInstance | undefined;
-    const card = fromDiscard ?? fallback;
+    const card =
+      (cardUid ? state.discardPile.find((entry) => entry.uid === cardUid) : undefined) ?? fallback;
     if (!card) return;
     if (caocao.hand.some((held) => held.uid === card.uid)) return;
 
+    // The trick card may already sit in the discard pile (e.g. 闪电). Take it
+    // from there so the same physical card is never duplicated.
+    const discardIndex = state.discardPile.findIndex((entry) => entry.uid === card.uid);
     if (discardIndex >= 0) state.discardPile.splice(discardIndex, 1);
     caocao.hand.push(card);
 

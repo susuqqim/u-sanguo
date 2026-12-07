@@ -41,7 +41,7 @@ function viewHasSlug(slug: string, asSlugs: string[], target: string): boolean {
  * 吕蒙【博图】宣告条件：手牌全部为【杀】，且彼此颜色与属性各不相同。
  * Colors/attributes come from effective views so skill-driven conversions count.
  */
-function isBotuDeclarePattern(
+export function isBotuDeclarePattern(
   state: EngineState,
   registry: EngineRegistry,
   playerId: PlayerId,

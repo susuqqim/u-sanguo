@@ -84,6 +84,8 @@ const HUOSHOU_REDIRECT_HOOK: EventHook = {
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return false;
+    // 被【无懈可击】完全抵消的【南蛮入侵】不触发祸首的轮次重定向。
+    if (frame.canceled || frame.locals.lastTrickCanceled === true) return false;
     if (event.asSlug !== NANMAN_SLUG) return false;
     if (!helpers.isRuleEnabled(HUOSHOU_REDIRECT_RULE_ID)) return false;
     return findMenghuo(state, helpers) !== null;

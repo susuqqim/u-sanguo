@@ -25,6 +25,11 @@ const RENDE_GIFT_COUNT = 2;
 const JIJIANG_SKILL_ID = 'liubei.jijiang';
 const JIJIANG_RULE_ID = 'interact:liubei.jijiang:shu_substitute_sha';
 const JIJIANG_RESPOND_HANDLER_KEY = 'skill:liubei.jijiang:respond';
+const JIJIANG_TURN_FLAG = 'jijiangAttempted';
+const JIJIANG_CHALLENGE_FLAG = 'jijiangChallengeAttempted';
+const JIU_SHA_SLUG = 'jiu_sha';
+
+type JijiangMode = 'turn' | 'challenge';
 
 function isString(value: unknown): value is string {
   return typeof value === 'string';
@@ -185,29 +190,55 @@ function shuAllyIds(state: EngineState, helpers: EngineHelpers, liubeiId: Player
   return ordered;
 }
 
-/** 杀 faces this 蜀 ally could legally play for 刘备 against the current base card. */
+/** 杀 / 酒杀 faces this 蜀 ally could legally play for 刘备 right now. */
 function playableShaUids(state: EngineState, helpers: EngineHelpers, playerId: PlayerId): string[] {
   const player = findPlayer(state, playerId);
   if (!player || player.hasLeftGame) return [];
   return player.hand
     .filter((card) => {
       const view = helpers.queryCardView(playerId, card);
-      if (!view.tags.includes('sha')) return false;
+      const isShaLike =
+        view.tags.includes('sha') ||
+        view.slug === JIU_SHA_SLUG ||
+        view.asSlugs.includes(JIU_SHA_SLUG);
+      if (!isShaLike) return false;
       return helpers.canPlayCard(playerId, card);
     })
     .map((card) => card.uid);
 }
 
+/** The player currently expected to respond to the open challenge, or null. */
+function challengeResponderId(state: EngineState): PlayerId | null {
+  const challenge = state.challenge;
+  if (!challenge?.active) return null;
+  if (challenge.onlyWeijisifuAllowed) return null;
+  return challenge.kind === 'duel' ? challenge.duelResponderId ?? null : state.currentPlayerId;
+}
+
+/** Identifies the current challenge step so an attempt only blocks that one step. */
+function jijiangChallengeKey(state: EngineState): string {
+  const challenge = state.challenge;
+  if (!challenge?.active) return '';
+  return [
+    challenge.kind,
+    challenge.lastCardSlug,
+    challenge.duelResponderId ?? '',
+    state.baseCard.card?.uid ?? '',
+  ].join(':');
+}
+
 /**
- * Asks the next 蜀 ally in flow order that can actually supply a 杀. Once the
- * queue is exhausted every ally declined (or had nothing legal), so 刘备 returns
- * to his own action window through the extra-play path.
+ * Asks the next 蜀 ally in flow order that can actually supply a 杀/酒杀. Once
+ * the queue is exhausted every ally declined (or had nothing legal):
+ * - turn mode: 刘备 returns to his action window (one bounded extra play);
+ * - challenge mode: 刘备's own response window is reopened instead of ending.
  */
 function askNextShu(
   state: EngineState,
   helpers: EngineHelpers,
   requesterId: PlayerId,
   queue: PlayerId[],
+  mode: JijiangMode,
 ): void {
   const remaining = [...queue];
   while (remaining.length > 0) {
@@ -231,13 +262,19 @@ function askNextShu(
         eligibleCardUids,
       },
       JIJIANG_RESPOND_HANDLER_KEY,
-      { requesterId, eligibleUids: eligibleCardUids, remainingQueue: remaining },
+      { requesterId, eligibleUids: eligibleCardUids, remainingQueue: remaining, mode },
     );
     return;
   }
 
-  // 全员拒绝：退回刘备继续自己回合。
-  state.turnState.extraPlaysAllowed += 1;
+  if (mode === 'challenge') {
+    // 全员拒绝：重新打开刘备的 CHALLENGE_STEP，而不是结束回合。
+    helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: requesterId });
+    return;
+  }
+
+  // 全员拒绝：退回刘备继续自己回合（有界，不会无限叠加上限）。
+  state.turnState.extraPlaysAllowed = Math.max(state.turnState.extraPlaysAllowed, 1);
 }
 
 const JIJIANG_RESPOND_CONTINUATION: ContinuationHandler = {
@@ -247,9 +284,10 @@ const JIJIANG_RESPOND_CONTINUATION: ContinuationHandler = {
     const requesterId = typeof meta.requesterId === 'string' ? meta.requesterId : action.playerId;
     const remaining = Array.isArray(meta.remainingQueue) ? meta.remainingQueue.filter(isString) : [];
     const eligible = Array.isArray(meta.eligibleUids) ? meta.eligibleUids.filter(isString) : [];
+    const mode: JijiangMode = meta.mode === 'challenge' ? 'challenge' : 'turn';
 
     if (action.type === 'PASS') {
-      askNextShu(state, helpers, requesterId, remaining);
+      askNextShu(state, helpers, requesterId, remaining, mode);
       return;
     }
 
@@ -268,13 +306,29 @@ const JIJIANG_RESPOND_CONTINUATION: ContinuationHandler = {
 
     if (!responder || !card) {
       // 无效选择：重新询问当前蜀将（仍可拒绝）。
-      askNextShu(state, helpers, requesterId, [responderId, ...remaining]);
+      askNextShu(state, helpers, requesterId, [responderId, ...remaining], mode);
       return;
     }
 
     // The ally's 杀 leaves their hand into the discard pile, then 刘备 plays it virtually.
     responder.hand = responder.hand.filter((held) => held.uid !== card.uid);
     helpers.discardCard(card);
+
+    const view = helpers.queryCardView(responderId, card);
+    const asSlug =
+      mode === 'challenge' || view.slug === JIU_SHA_SLUG || view.asSlugs.includes(JIU_SHA_SLUG)
+        ? JIU_SHA_SLUG
+        : card.slug;
+
+    const challenge = state.challenge;
+    if (challenge?.active) {
+      challenge.lastCardSlug = asSlug;
+      if (challenge.kind === 'duel' && challenge.duelParticipants) {
+        const [first, second] = challenge.duelParticipants;
+        const other = requesterId === first ? second : requesterId === second ? first : undefined;
+        if (other !== undefined && other !== requesterId) challenge.duelResponderId = other;
+      }
+    }
 
     helpers.addLog({
       type: 'skill',
@@ -289,7 +343,7 @@ const JIJIANG_RESPOND_CONTINUATION: ContinuationHandler = {
       playerId: requesterId,
       cardUids: [card.uid],
       cards: [card],
-      asSlug: card.slug,
+      asSlug,
       isVirtual: true,
       isSubstituteFor: requesterId,
       countTowardsTurnPlay: true,
@@ -304,22 +358,33 @@ const JIJIANG_SKILL: SkillPlugin = {
   generalSlug: LIUBEI_SLUG,
   name: '激将',
   type: 'normal',
-  desc: '你可以让蜀势力武将为你出【杀】。',
+  desc: '你可以让蜀势力武将为你出【杀】（自己的出牌阶段或响应决战时）。',
   continuations: [JIJIANG_RESPOND_CONTINUATION],
   activeSkill: {
     skillId: JIJIANG_SKILL_ID,
     name: '激将',
-    desc: '你可以让蜀势力武将为你出【杀】。',
+    desc: '你可以让蜀势力武将为你出【杀】（自己的出牌阶段或响应决战时）。',
     canActivate(state: EngineState, playerId: PlayerId, helpers: EngineHelpers): boolean {
       if (state.phase !== 'playing') return false;
       if (!helpers.isRuleEnabled(JIJIANG_RULE_ID)) return false;
-      if (state.currentPlayerId !== playerId) return false;
-      if (state.challenge?.active === true) return false;
-      if (state.turnState.playedCardCount !== 0) return false;
 
       const player = findPlayer(state, playerId);
       if (!player || player.hasLeftGame) return false;
-      return shuAllyIds(state, helpers, playerId).length > 0;
+      if (shuAllyIds(state, helpers, playerId).length === 0) return false;
+
+      const challenge = state.challenge;
+      if (challenge?.active === true) {
+        if (challengeResponderId(state) !== playerId) return false;
+        // 同一响应步骤只允许尝试一次，避免蜀将全部拒绝后无限重开。
+        if (player.turnFlags[JIJIANG_CHALLENGE_FLAG] === jijiangChallengeKey(state)) return false;
+        return true;
+      }
+
+      if (state.currentPlayerId !== playerId) return false;
+      if (state.turnState.playedCardCount !== 0) return false;
+      // 同一回合只允许尝试一次（turnFlags 在回合开始时重置）。
+      if (player.turnFlags[JIJIANG_TURN_FLAG] === true) return false;
+      return true;
     },
     onActivate(
       state: EngineState,
@@ -327,13 +392,22 @@ const JIJIANG_SKILL: SkillPlugin = {
       helpers: EngineHelpers,
     ): void {
       const requesterId = action.playerId;
+      const mode: JijiangMode = state.challenge?.active === true ? 'challenge' : 'turn';
+      const player = findPlayer(state, requesterId);
+      if (player) {
+        if (mode === 'challenge') {
+          player.turnFlags[JIJIANG_CHALLENGE_FLAG] = jijiangChallengeKey(state);
+        } else {
+          player.turnFlags[JIJIANG_TURN_FLAG] = true;
+        }
+      }
       helpers.addLog({
         type: 'skill',
         actorId: requesterId,
         text: '刘备【激将】请求蜀势力武将代出【杀】。',
         effectSource: JIJIANG_SKILL_ID,
       });
-      askNextShu(state, helpers, requesterId, shuAllyIds(state, helpers, requesterId));
+      askNextShu(state, helpers, requesterId, shuAllyIds(state, helpers, requesterId), mode);
     },
   },
 };

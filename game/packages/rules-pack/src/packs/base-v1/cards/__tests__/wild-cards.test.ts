@@ -705,20 +705,19 @@ describe('闪电', () => {
 
     expect(runHook(harness, LIGHTNING_JUDGE_HOOK, frame)).toBe(true);
     expect(harness.getPlayer('p1').hasLightning).toBe(false);
-    expect(harness.discarded).toEqual([thunderSha]);
+    // 判定牌与真实【闪电】都会进入弃牌堆（没有牌被吞掉）。
+    expect(harness.discarded.map((card) => card.slug)).toEqual(['thunder_sha', 'shandian']);
+    expect(harness.state.discardPile.map((card) => card.slug)).toContain('shandian');
     expect(harness.state.deck).toHaveLength(1);
-    expect(harness.events).toEqual([
-      {
-        type: 'RESOLVE_TRICK',
-        trickSlug: 'shandian',
-        trickCard: thunderSha,
-        effectiveTags: thunderSha.baseTags,
-        baseTags: thunderSha.baseTags,
-        sourcePlayerId: 'p1',
-        targetId: 'p1',
-        chosenColor: undefined,
-      },
-    ]);
+    // RESOLVE_TRICK 携带的是被判定掉的【闪电】本身（不是判定牌）。
+    expect(harness.events).toHaveLength(1);
+    expect(harness.events[0]).toMatchObject({
+      type: 'RESOLVE_TRICK',
+      trickSlug: 'shandian',
+      trickCard: { slug: 'shandian' },
+      sourcePlayerId: 'p1',
+      targetId: 'p1',
+    });
 
     resolveTrick(harness, wild('shandian'), {
       trickSlug: 'shandian',
@@ -921,13 +920,15 @@ describe('偷梁换柱', () => {
   it('is playable only when another player is within a 6-card hand difference', () => {
     const card = createCardInstance('toulianghuanzhu_wild');
 
+    // 出牌后手牌数 -1：8 张出牌后剩 7，与 1 张相差 6（可发动）。
     const okHarness = createHarness({
-      hands: { p1: makeHand('a', 2), p2: makeHand('b', 8), p3: makeHand('c', 9) },
+      hands: { p1: makeHand('a', 8), p2: makeHand('b', 1), p3: makeHand('c', 9) },
     });
     expect(wild('toulianghuanzhu').canPlay?.(okHarness.state, 'p1', toView(card), okHarness.helpers)).toBe(true);
 
+    // 1 张出牌后剩 0，与 7 张相差 7（超出 6，不可发动）。
     const blocked = createHarness({
-      hands: { p1: [], p2: makeHand('b', 7) },
+      hands: { p1: makeHand('a', 1), p2: makeHand('b', 7) },
     });
     blocked.getPlayer('p3').hasLeftGame = true;
     expect(wild('toulianghuanzhu').canPlay?.(blocked.state, 'p1', toView(card), blocked.helpers)).toBe(false);
@@ -1082,7 +1083,8 @@ describe('南蛮入侵', () => {
     expect(prompt.kind).toBe('RESPOND_NANMAN');
     expect(prompt.requiredColor).toBe('red');
     expect(prompt.playableShaUids).toEqual([redSha.uid]);
-    expect(prompt.canPass).toBe(true);
+    // 持有同色【杀】时响应是强制的，不能 PASS。
+    expect(prompt.canPass).toBe(false);
   });
 
   it('discards a matching 杀 and otherwise draws 1 with cause nanman', () => {
@@ -1114,7 +1116,8 @@ describe('南蛮入侵', () => {
     expect(wrongColor.discarded).toEqual([]);
     expect(wrongColor.events).toEqual([]);
 
-    const passed = createHarness({ hands: { p2: [redSha] } });
+    // 没有同色【杀】时才可 PASS，改为摸 1 张。
+    const passed = createHarness({ hands: { p2: [blueSha] } });
     resolveTrick(passed, wild('nanmanruqin'), {
       trickSlug: 'nanmanruqin',
       trickCard: card,

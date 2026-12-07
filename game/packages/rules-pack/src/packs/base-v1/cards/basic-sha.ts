@@ -1,5 +1,6 @@
-import type { CardInstance, CardTag, MonoColor, ShaElement } from '@u3k/protocol';
+import type { CardInstance, CardTag, MonoColor, PlayerId, ShaElement } from '@u3k/protocol';
 import type { GameEvent } from '@u3k/engine';
+import { materializeAsSlugBaseCard, queuePendingWinCheck, shouldPenalizeLastCardForMissedWushuang } from '@u3k/engine';
 import type { CardPlugin, EngineHelpers, EngineState, ResolutionFrame } from '../../../types.js';
 
 export interface BasicShaSpec {
@@ -50,9 +51,53 @@ export function isShaView(view: { slug: string; asSlugs?: string[]; tags?: CardT
 }
 
 function recordShaPlay(state: EngineState, helpers: EngineHelpers, event: Extract<GameEvent, { type: 'PLAY_CARD' }>, card: CardInstance): void {
-  helpers.setBaseCard(card, resolveEffectiveColor(event, card), true, event.playerId);
+  const effectiveColor = resolveEffectiveColor(event, card);
+  const baseCard = materializeAsSlugBaseCard(card, event.asSlug, effectiveColor);
+  helpers.setBaseCard(baseCard, effectiveColor, true, event.playerId);
+  state.baseCard.effectiveSlug = event.asSlug;
   state.turnState.lastPlayedShaElement = card.element;
   state.turnState.lastPlayedCardSlug = event.asSlug;
+}
+
+/**
+ * Post-response bookkeeping after a card left the hand outside a turn play
+ * (酒 follow-up 杀, 无懈可击, 南蛮 response): the empty-hand win cannot resolve
+ * while a challenge is still running, so it is queued; a missed 无双 declares
+ * instead draws the penalty.
+ */
+export function settleResponseHandAfterPlay(
+  state: EngineState,
+  helpers: EngineHelpers,
+  playerId: PlayerId,
+  card: CardInstance,
+): void {
+  const player = helpers.getPlayer(playerId);
+  const penalize = player.hand.length === 0 && shouldPenalizeLastCardForMissedWushuang(player);
+
+  if (player.hand.length === 0) {
+    player.wushuangDeclared = false;
+    player.wushuangVulnerable = false;
+    player.wushuangMissedLastCycle = false;
+  } else {
+    const threshold = helpers.hasActiveSkill(player.id, 'xiahouyuan.shensu') ? 2 : 1;
+    if (player.hand.length <= threshold && !player.wushuangDeclared) {
+      player.wushuangVulnerable = true;
+    }
+  }
+
+  if (player.hasLeftGame) return;
+  if (penalize) {
+    helpers.pushEvent({
+      type: 'DRAW_CARDS',
+      playerId: player.id,
+      count: 2,
+      cause: 'wushuang_penalty',
+    });
+    return;
+  }
+  if (player.hand.length === 0) {
+    queuePendingWinCheck(state, { candidatePlayerId: player.id, lastPlayedCard: card });
+  }
 }
 
 export const BASIC_SHA_CARDS: CardPlugin[] = BASIC_SHA_SPECS.map(

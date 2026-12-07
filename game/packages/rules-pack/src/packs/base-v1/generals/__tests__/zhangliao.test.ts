@@ -23,7 +23,8 @@ const HANDS: Record<string, string[]> = {
   // 张辽持有南蛮入侵；p2 为第一名响应者；p3 宣告无双（手牌 1 张）。
   p1: ['nanmanruqin_wild', 'wind_sha_red'],
   p2: ['earth_sha_green', 'ice_sha_blue'],
-  p3: ['fire_sha_red'],
+  // p3 持有与南蛮所选颜色（red）不同的牌，可以合法 PASS 摸 1 张脱离无双。
+  p3: ['earth_sha_green'],
 };
 
 function setup() {

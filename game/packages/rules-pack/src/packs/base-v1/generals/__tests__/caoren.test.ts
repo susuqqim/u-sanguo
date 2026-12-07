@@ -57,8 +57,8 @@ function createCaorenMatch(caorenId: PlayerId | null = 'p1'): TestMatch {
   }
   // 曹仁's answers for the double-response turn.
   playerOf(state, 'p1').hand.push(
-    createCardInstance('fire_sha_red', 'p1_fire'),
-    createCardInstance('ice_sha_blue', 'p1_ice'),
+    createCardInstance('earth_sha_red', 'p1_fire'),
+    createCardInstance('earth_sha_blue', 'p1_ice'),
   );
   return { registry, state };
 }
@@ -235,7 +235,7 @@ describe('据守 double-response turn', () => {
     expect(openingBase.card?.slug).toBe('earth_sha');
     expect(openingBase.effectiveColor).toBe('yellow');
 
-    // First response: red 火杀 repaints the base card red.
+    // First response: 红色【土杀】与黄色【土杀】基准牌内容相同，合法。
     state = act(test.registry, state, { type: 'PLAY_CARD', playerId: 'p1', cardUid: 'p1_fire' });
 
     expect(state.turnState.doubleResponseStage).toBe(2);
@@ -249,19 +249,19 @@ describe('据守 double-response turn', () => {
       card: { slug: string };
       effectiveColor: string;
     };
-    expect(firstResult.card.slug).toBe('fire_sha');
+    expect(firstResult.card.slug).toBe('earth_sha');
     expect(firstResult.effectiveColor).toBe('red');
     expect(state.turnState.playedCardCount).toBe(0);
     expect(state.turnState.drewCardCount).toBe(0);
 
-    // Second response: blue 冰杀.
+    // Second response: 蓝色【土杀】与恢复后的黄色【土杀】内容相同，合法。
     state = act(test.registry, state, { type: 'PLAY_CARD', playerId: 'p1', cardUid: 'p1_ice' });
 
     // The turn advanced to p2 carrying 曹仁's *first* response as the base card.
     expect(state.currentPlayerId).toBe('p2');
     expect(state.pendingPrompt?.kind).toBe('TURN_ACTION');
     expect(state.pendingPrompt?.playerId).toBe('p2');
-    expect(state.baseCard.card?.slug).toBe('fire_sha');
+    expect(state.baseCard.card?.slug).toBe('earth_sha');
     expect(state.baseCard.effectiveColor).toBe('red');
     expect(state.turnState.doubleResponseStage).toBeUndefined();
     expect(playerOf(state, 'p1').isFlipped).toBe(false);

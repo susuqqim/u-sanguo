@@ -52,6 +52,7 @@ import {
   applyCatchWushuang,
   applyDeclareWushuang,
   canDeclareWushuang,
+  isBotuDeclarePattern,
   markMissedWushuangIfNeeded,
   shouldPenalizeLastCardForMissedWushuang,
   syncPlayerWushuangFlags,
@@ -86,6 +87,24 @@ function requirePlayer(state: EngineState, playerId: PlayerId): PlayerState {
   const player = findPlayer(state, playerId);
   if (!player) throw new Error(`Player not found: ${playerId}`);
   return player;
+}
+
+/**
+ * Defer an empty-hand victory check while a 决战/挑战 is still running, so a
+ * response card cannot end the match before the challenge resolves.
+ * Dedupes by candidate: the first queued entry (and its card) wins.
+ */
+export function queuePendingWinCheck(
+  state: EngineState,
+  entry: {
+    candidatePlayerId: PlayerId;
+    lastPlayedCard?: CardInstance;
+    lastTrickCanceled?: boolean;
+  },
+): void {
+  const queue = (state.pendingWinChecks ??= []);
+  if (queue.some((existing) => existing.candidatePlayerId === entry.candidatePlayerId)) return;
+  queue.push(entry);
 }
 
 function mergePolicy(base: RulePolicy, overrides?: Partial<RulePolicy>): RulePolicy {
@@ -228,6 +247,7 @@ function buildPlayerStates(registry: EngineRegistry, options: MatchInitOptions):
     isChained: false,
     isFlipped: false,
     hasLightning: false,
+    lightningCards: [],
     hasLeftGame: false,
     wushuangDeclared: false,
     wushuangVulnerable: false,
@@ -279,6 +299,7 @@ export function createMatchState(registry: EngineRegistry, options: MatchInitOpt
     stack: [],
     pendingPrompt: null,
     pendingContinuation: null,
+    pendingWinChecks: [],
     logs: [],
     winner: null,
     nextEventSeq: 0,
@@ -386,19 +407,24 @@ function openChallengePrompt(
     return;
   }
 
+  const playableCardUids = player.hand
+    .filter((card) => queryCanPlayCard(state, registry, responderId, card))
+    .map((card) => card.uid);
+  const playableCombos = queryPlayableCombos(state, registry, responderId);
+  const activatableSkills = collectActivatableSkills(state, registry, responderId, helpers);
   const challenge = state.challenge;
+  // 决战中只要有合法牌或合法连招，就必须响应：不允许放弃。
+  const canPass = playableCardUids.length === 0 && playableCombos.length === 0;
   const prompt: Omit<RespondChallengePrompt, 'id'> = {
     kind: 'RESPOND_CHALLENGE',
     playerId: responderId,
     title: '响应决战',
     description: '请打出可响应的牌或选择放弃。',
-    canPass: true,
+    canPass,
     penalty: challenge?.penalty ?? 1,
-    playableCardUids: player.hand
-      .filter((card) => queryCanPlayCard(state, registry, responderId, card))
-      .map((card) => card.uid),
-    playableCombos: queryPlayableCombos(state, registry, responderId),
-    activatableSkills: collectActivatableSkills(state, registry, responderId, helpers),
+    playableCardUids,
+    playableCombos,
+    activatableSkills,
   };
 
   helpers.suspendForPrompt(prompt, RESPOND_CHALLENGE_HANDLER_KEY, {
@@ -428,6 +454,32 @@ function resumeTurnFlow(
   const challenge = state.challenge;
   if (challenge?.active && challenge.kind === 'duel' && challenge.duelResponderId) {
     helpers.pushEvent({ type: 'CHALLENGE_STEP', responderId: challenge.duelResponderId });
+    return;
+  }
+
+  const queued = state.pendingWinChecks;
+  if (!state.challenge?.active && (queued?.length ?? 0) > 0) {
+    state.pendingWinChecks = [];
+    // Push in reverse so the first queued candidate resolves first on the LIFO stack.
+    for (let i = queued!.length - 1; i >= 0; i -= 1) {
+      const entry = queued![i]!;
+      const candidate = findPlayer(state, entry.candidatePlayerId);
+      if (!candidate || candidate.hasLeftGame || candidate.hand.length !== 0) continue;
+      helpers.pushEvent({
+        type: 'CHECK_WIN',
+        candidatePlayerId: entry.candidatePlayerId,
+        reason: 'empty_hand',
+        lastPlayedCard: entry.lastPlayedCard,
+        lastTrickCanceled: entry.lastTrickCanceled === true,
+      });
+    }
+    if (state.stack.length > 0) return;
+  }
+
+  // 颜良文丑【双雄】：回合结束标记生效后不再开放行动窗口。
+  if (state.turnState.custom.shuangxiongEndTurn === true) {
+    state.turnState.extraPlaysAllowed = 0;
+    helpers.pushEvent({ type: 'TURN_END', playerId: state.currentPlayerId });
     return;
   }
 
@@ -655,13 +707,20 @@ function finishFrame(
   if (index < 0) return;
   state.stack.splice(index, 1);
 
-  // Propagate trick cancellation (e.g. 无懈可击) to parent PLAY_CARD frame so
-  // CHECK_WIN can inspect `lastTrickCanceled` accurately.
-  if (event.type === 'RESOLVE_TRICK' && frame.canceled) {
+  // Track every RESOLVE_TRICK child (one per target) on its parent PLAY_CARD frame so
+  // `lastTrickCanceled` is only true when *all* resolutions were canceled.
+  if (event.type === 'RESOLVE_TRICK') {
     for (let i = state.stack.length - 1; i >= 0; i -= 1) {
       const parent = state.stack[i]!;
       if (parent.event.type === 'PLAY_CARD' && parent.event.playerId === event.sourcePlayerId) {
-        parent.locals.lastTrickCanceled = true;
+        const total = ((parent.locals.trickResolveTotal as number | undefined) ?? 0) + 1;
+        parent.locals.trickResolveTotal = total;
+        if (frame.canceled) {
+          parent.locals.trickResolveCanceled =
+            ((parent.locals.trickResolveCanceled as number | undefined) ?? 0) + 1;
+        }
+        const canceledCount = (parent.locals.trickResolveCanceled as number | undefined) ?? 0;
+        parent.locals.lastTrickCanceled = canceledCount === total;
         break;
       }
     }
@@ -671,13 +730,20 @@ function finishFrame(
     if (frame.locals.wushuangPenalized === true) return;
     const candidate = findPlayer(state, candidateId);
     if (!candidate || candidate.hasLeftGame || candidate.hand.length !== 0) return;
-    helpers.pushEvent({
-      type: 'CHECK_WIN',
+    const entry = {
       candidatePlayerId: candidate.id,
-      reason: 'empty_hand',
       lastPlayedCard: event.type === 'PLAY_CARD' ? event.cards[event.cards.length - 1] : undefined,
       lastTrickCanceled: frame.canceled || frame.locals.lastTrickCanceled === true,
-    });
+    };
+    // 决战仍在进行时，响应出牌清空手牌不能立即结算胜利，需延后到决战结束。
+    if (
+      state.challenge?.active === true &&
+      !(frame.canceled || frame.locals.lastTrickCanceled === true)
+    ) {
+      queuePendingWinCheck(state, entry);
+      return;
+    }
+    helpers.pushEvent({ type: 'CHECK_WIN', reason: 'empty_hand', ...entry });
   };
 
   if (event.type === 'PLAY_CARD') checkEmptyHandWin(event.playerId);
@@ -803,13 +869,27 @@ function playSingleCard(
   const card = player.hand.find((entry) => entry.uid === action.cardUid);
   if (!card) return { ok: false, error: `Card not in hand: ${action.cardUid}` };
 
+  // Strict server-side validation: legality is decided here, never by the client.
+  if (!queryCanPlayCard(state, registry, player.id, card)) {
+    return { ok: false, error: `Card cannot be played now: ${card.slug}` };
+  }
+  const view = queryCardView(state, registry, player.id, card);
+  if (
+    action.asSlug !== undefined &&
+    action.asSlug !== card.slug &&
+    action.asSlug !== view.slug &&
+    !view.asSlugs.includes(action.asSlug)
+  ) {
+    return { ok: false, error: `Card ${card.slug} cannot be played as ${action.asSlug}` };
+  }
+
   helpers.pushEvent({
     type: 'PLAY_CARD',
     playerId: player.id,
     cardUids: [card.uid],
     cards: [card],
     asSlug: action.asSlug ?? card.slug,
-    effectiveView: queryCardView(state, registry, player.id, card),
+    effectiveView: view,
     chosenColor: action.chosenColor,
     targetIds: action.targetIds,
     countTowardsTurnPlay,
@@ -828,6 +908,17 @@ function playCombo(
   const player = findPlayer(state, action.playerId);
   if (!player) return { ok: false, error: `Player not found: ${action.playerId}` };
   if (action.cardUids.length === 0) return { ok: false, error: 'PLAY_COMBO requires cardUids' };
+  if (new Set(action.cardUids).size !== action.cardUids.length) {
+    return { ok: false, error: 'Illegal combo play' };
+  }
+
+  const legalCombo = queryPlayableCombos(state, registry, player.id).some((combo) => {
+    if (combo.asSlug !== action.asSlug) return false;
+    if (combo.cardUids.length !== action.cardUids.length) return false;
+    const wanted = new Set(combo.cardUids);
+    return action.cardUids.every((uid) => wanted.has(uid));
+  });
+  if (!legalCombo) return { ok: false, error: 'Illegal combo play' };
 
   const cards: CardInstance[] = [];
   for (const uid of action.cardUids) {
@@ -1001,6 +1092,20 @@ function handleRespondChallenge(
       const challenge = state.challenge;
       if (!challenge) return { ok: true };
 
+      // 决战中只要还有合法牌或合法连招，就必须响应而不是放弃。
+      const responder = findPlayer(state, promptPlayerId);
+      if (
+        responder &&
+        !responder.hasLeftGame &&
+        (responder.hand.some((card) => queryCanPlayCard(state, registry, responder.id, card)) ||
+          queryPlayableCombos(state, registry, responder.id).length > 0)
+      ) {
+        return {
+          ok: false,
+          error: 'Must respond to challenge when a legal card or combo is available',
+        };
+      }
+
       const victimId =
         challenge.kind === 'duel' ? challenge.duelResponderId ?? promptPlayerId : promptPlayerId;
       if (challenge.penalty > 0) {
@@ -1052,7 +1157,9 @@ function applyAction(
     const reason: 'normal' | 'shensu' | 'botu' =
       declarer && declarer.hand.length === 2 && playerHasActiveSkill(state, action.playerId, 'xiahouyuan.shensu')
         ? 'shensu'
-        : declarer && declarer.hand.length > 1 && playerHasActiveSkill(state, action.playerId, 'lvmeng.botu')
+        : declarer &&
+            playerHasActiveSkill(state, action.playerId, 'lvmeng.botu') &&
+            isBotuDeclarePattern(state, registry, action.playerId, declarer)
           ? 'botu'
           : 'normal';
     state.nextEventSeq += 1;
@@ -1166,6 +1273,9 @@ function applyAction(
   }
   if ('promptId' in action && action.promptId !== undefined && action.promptId !== prompt.id) {
     return { ok: false, error: `Prompt id mismatch: ${action.promptId} != ${prompt.id}` };
+  }
+  if (action.type === 'PASS' && prompt.kind !== 'TURN_ACTION' && prompt.canPass === false) {
+    return { ok: false, error: `Cannot pass mandatory prompt: ${prompt.kind}` };
   }
 
   state.pendingPrompt = null;

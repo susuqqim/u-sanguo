@@ -14,6 +14,7 @@ import { GENERAL_MAP } from '../../../assets/asset-loader.js';
 
 const QINGGUO_SKILL_ID = 'zhenji.qingguo';
 const LUOSHEN_SKILL_ID = 'zhenji.luoshen';
+const QINGGUO_RULE_ID = 'interact:zhenji.qingguo:thunder_sha_as_shan';
 
 /** Hard safety valve so an endlessly recycling deck can never hang 洛神. */
 const LUOSHEN_MAX_REVEALS = 30;
@@ -40,6 +41,34 @@ function isQingguoPlay(event: PlayCardEvent): boolean {
   return playedCard(event)?.slug === 'thunder_sha';
 }
 
+/**
+ * Whether the played 雷杀 already matches the current base card by colour or
+ * content. When it does, the player is answering with the printed face and must
+ * not be turned into 【闪】; when it does not (only legal because the base card
+ * calls for a 杀), 倾国 converts it into a dodge.
+ */
+function thunderShaMatchesBaseCard(state: EngineState, event: PlayCardEvent): boolean {
+  const base = state.baseCard;
+  const baseCard = base.card;
+  if (!baseCard) return true;
+
+  const view = event.effectiveView;
+  const card = playedCard(event);
+  const color = view?.color ?? card?.baseColor ?? 'wild';
+  const baseColor =
+    base.effectiveColor ?? (baseCard.baseColor === 'wild' ? null : baseCard.baseColor);
+  const colorMatches = color === 'wild' || (baseColor !== null && color === baseColor);
+
+  const contentMatches =
+    !base.matchContent ||
+    view?.slug === baseCard.slug ||
+    (view?.asSlugs.includes(baseCard.slug) ?? false) ||
+    base.effectiveSlug === 'thunder_sha' ||
+    card?.slug === baseCard.slug;
+
+  return colorMatches || contentMatches;
+}
+
 // ---------------------------------------------------------------------------
 // 倾国：你的【雷杀】可以当作【闪】
 // ---------------------------------------------------------------------------
@@ -53,6 +82,7 @@ const QINGGUO_AS_SHAN_MODIFIER: CardViewModifier = {
   sourceId: QINGGUO_SKILL_ID,
   layer: 'L2_AS_CARD',
   priority: 20,
+  interactionRuleId: QINGGUO_RULE_ID,
   appliesTo(state: EngineState, ownerId: PlayerId, view): boolean {
     return view.slug === 'thunder_sha' && playerHasActiveSkill(state, ownerId, QINGGUO_SKILL_ID);
   },
@@ -66,8 +96,10 @@ const QINGGUO_AS_SHAN_MODIFIER: CardViewModifier = {
 };
 
 /**
- * BEFORE hook: inside a challenge/duel a 雷杀 played by Zhenji resolves as 【闪】
- * (`asSlug = 'shan'`), so 闪's own handler skips her and passes the response on.
+ * BEFORE hook: a 雷杀 played by Zhenji resolves as 【闪】 (`asSlug = 'shan'`) --
+ * inside a challenge/duel, and on a normal turn whenever it is only legal as a
+ * dodge (explicitly played as 【闪】, or it matches neither the base card's
+ * colour nor its content).
  */
 const QINGGUO_DODGE_HOOK: EventHook = {
   id: 'skill:zhenji.qingguo:thunder_sha_as_shan',
@@ -75,12 +107,20 @@ const QINGGUO_DODGE_HOOK: EventHook = {
   phase: 'BEFORE',
   eventTypes: ['PLAY_CARD'],
   priority: 10,
-  when(state: EngineState, frame: ResolutionFrame, _helpers: EngineHelpers): boolean {
+  when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return false;
-    if (state.challenge?.active !== true) return false;
+    if (!helpers.isRuleEnabled(QINGGUO_RULE_ID)) return false;
     if (!playerHasActiveSkill(state, event.playerId, QINGGUO_SKILL_ID)) return false;
-    return isQingguoPlay(event);
+    if (!isQingguoPlay(event)) return false;
+
+    // Explicitly played as 【闪】: always a dodge.
+    if (event.asSlug === 'shan') return true;
+
+    if (state.challenge?.active === true) return true;
+
+    // Normal turn: only legal because the base card calls for a 杀 -> 【闪】.
+    return !thunderShaMatchesBaseCard(state, event);
   },
   run(state: EngineState, frame: ResolutionFrame, _helpers: EngineHelpers): void {
     const event = frame.event;

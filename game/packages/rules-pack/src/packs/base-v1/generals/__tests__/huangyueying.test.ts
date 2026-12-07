@@ -219,6 +219,12 @@ describe('集智 (huangyueying.jizhi)', () => {
   it('does not fire for a player without the skill', () => {
     const { registry, state } = createHuangyueyingMatch(null);
     const card = giveCard(state, 'p1', 'p1_douzhuan3', 'dou_zhuan_xing_yi_blue');
+    // 开局基准牌是红色；先换成蓝色基准牌，让这张蓝色锦囊合法打出。
+    state.baseCard = {
+      card: createCardInstance('wind_sha_blue', 'blue_base'),
+      effectiveColor: 'blue',
+      matchContent: true,
+    };
 
     const played = dispatchAction(state, registry, {
       type: 'PLAY_CARD',

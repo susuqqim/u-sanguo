@@ -16,7 +16,7 @@ import type {
   ResolutionFrame,
 } from '../../../types.js';
 
-import { isShaView, pickPlayedCard } from './basic-sha.js';
+import { isShaView, pickPlayedCard, settleResponseHandAfterPlay } from './basic-sha.js';
 
 type PlayCardEvent = Extract<GameEvent, { type: 'PLAY_CARD' }>;
 type ResolveTrickEvent = Extract<GameEvent, { type: 'RESOLVE_TRICK' }>;
@@ -125,18 +125,18 @@ function activeColorOfBase(state: EngineState): MonoColor | null {
  */
 function applyNonColorWildBasePolicy(
   state: EngineState,
-  helpers: EngineHelpers,
-  event: PlayCardEvent,
   card: CardInstance,
+  playerId: PlayerId,
+  helpers: EngineHelpers,
 ): void {
   switch (state.policy.nonColorWildBasePolicy) {
     case 'keep_previous_base':
       return;
     case 'wild_clears_content_keeps_color':
-      helpers.setBaseCard(card, activeColorOfBase(state), false, event.playerId);
+      helpers.setBaseCard(card, activeColorOfBase(state), false, playerId);
       return;
     case 'overwrite_base':
-      helpers.setBaseCard(card, null, true, event.playerId);
+      helpers.setBaseCard(card, null, true, playerId);
       return;
     default:
       return;
@@ -178,7 +178,7 @@ const SHAN_CARD: CardPlugin = {
     const card = pickPlayedCard(event);
     if (!card) return;
 
-    applyNonColorWildBasePolicy(state, helpers, event, card);
+    applyNonColorWildBasePolicy(state, card, event.playerId, helpers);
     continueChallengeAfterShan(state, helpers, event.playerId);
   },
 };
@@ -396,6 +396,22 @@ const WEIJISIFU_CARD: CardPlugin = {
 // 闪电 (wild trick): judged at LIGHTNING_JUDGE; 雷杀 => draw 5, else pass on
 // ---------------------------------------------------------------------------
 
+const SHANDIAN_JUDGE_PRIORITY = 20;
+
+/** Fallback face for a `hasLightning` flag set without an attached card (legacy/tests). */
+function syntheticLightningCard(playerId: PlayerId): CardInstance {
+  return {
+    uid: `shandian:${playerId}`,
+    defId: 'shandian',
+    slug: 'shandian',
+    nameCn: '闪电',
+    baseColor: 'wild',
+    kind: 'trick',
+    baseTags: ['trick', 'wild', 'wild_trick', 'shandian'],
+    assetPaths: { webp1x: '', webp2x: '', png2x: '' },
+  };
+}
+
 const SHANDIAN_CARD: CardPlugin = {
   slug: 'shandian',
   nameCn: '闪电',
@@ -405,7 +421,12 @@ const SHANDIAN_CARD: CardPlugin = {
   onPlay(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers) {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return;
-    helpers.getPlayer(event.playerId).hasLightning = true;
+    const card = pickPlayedCard(event);
+    if (!card) return;
+    const player = helpers.getPlayer(event.playerId);
+    (player.lightningCards ??= []).push(card);
+    player.hasLightning = true;
+    applyNonColorWildBasePolicy(state, card, event.playerId, helpers);
   },
   onResolveTrick(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers) {
     const event = frame.event;
@@ -432,12 +453,20 @@ export const LIGHTNING_JUDGE_HOOK: EventHook = {
     if (frame.event.type !== 'LIGHTNING_JUDGE') return false;
     const event = frame.event as LightningJudgeEvent;
     const player = helpers.getPlayer(event.playerId);
-    return player.hasLightning && !player.hasLeftGame;
+    const attached = (player.lightningCards?.length ?? 0) > 0;
+    return (player.hasLightning || attached) && !player.hasLeftGame;
   },
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): void {
     if (frame.event.type !== 'LIGHTNING_JUDGE') return;
     const event = frame.event as LightningJudgeEvent;
     const player = helpers.getPlayer(event.playerId);
+
+    // Multiple 闪电 may sit on the same player; judge them one at a time.
+    const lightningCard =
+      player.lightningCards && player.lightningCards.length > 0
+        ? player.lightningCards.shift()
+        : undefined;
+    const judgedCard = lightningCard ?? syntheticLightningCard(player.id);
 
     const [revealed] = helpers.drawRawCards(1);
     if (!revealed) return;
@@ -445,21 +474,28 @@ export const LIGHTNING_JUDGE_HOOK: EventHook = {
     // 供郭嘉【天妒】等监听展示牌堆顶的技能读取闪电判定牌
     frame.locals.revealedCard = revealed;
 
-    player.hasLightning = false;
+    player.hasLightning = (player.lightningCards?.length ?? 0) > 0;
     helpers.discardCard(revealed);
 
     if (isThunderCard(revealed)) {
+      helpers.discardCard(judgedCard);
       pushResolveTrick(helpers, {
         trickSlug: 'shandian',
-        trickCard: revealed,
+        trickCard: judgedCard,
         sourcePlayerId: player.id,
         targetId: player.id,
       });
-      return;
+    } else {
+      const nextId = helpers.getNextPlayerId(player.id);
+      const nextPlayer = helpers.getPlayer(nextId);
+      (nextPlayer.lightningCards ??= []).push(judgedCard);
+      nextPlayer.hasLightning = true;
     }
 
-    const nextId = helpers.getNextPlayerId(player.id);
-    helpers.getPlayer(nextId).hasLightning = true;
+    // A second 闪电 on this player judges right after the first one.
+    if ((player.lightningCards?.length ?? 0) > 0) {
+      helpers.pushEvent({ type: 'LIGHTNING_JUDGE', playerId: player.id });
+    }
   },
 };
 
@@ -542,6 +578,8 @@ function suspendWuxiePrompt(
   );
 }
 
+const WUXIE_CANCELS_TRICK_RULE_ID = 'interact:wuxie:cancels_trick';
+
 export const WUXIE_RESPONSE_HOOK: EventHook = {
   id: 'card:wuxiekeji:respond',
   sourceId: 'wuxiekeji',
@@ -550,6 +588,7 @@ export const WUXIE_RESPONSE_HOOK: EventHook = {
   priority: 10,
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     if (frame.event.type !== 'RESOLVE_TRICK') return false;
+    if (!helpers.isRuleEnabled(WUXIE_CANCELS_TRICK_RULE_ID)) return false;
     const event = frame.event as ResolveTrickEvent;
     if ((event.wuxieCount ?? 0) > 0) return false;
 
@@ -618,16 +657,7 @@ const WUXIE_CONTINUATION: ContinuationHandler = {
 
     responder.hand.splice(cardIdx, 1);
     helpers.discardCard(card);
-    if (responder.hand.length === 1 && !responder.wushuangDeclared) {
-      responder.wushuangVulnerable = true;
-    } else if (responder.hand.length === 0 && !responder.hasLeftGame) {
-      helpers.pushEvent({
-        type: 'CHECK_WIN',
-        candidatePlayerId: responder.id,
-        reason: 'empty_hand',
-        lastPlayedCard: card,
-      });
-    }
+    settleResponseHandAfterPlay(state, helpers, responderId, card);
 
     const nextCount = wuxieCount + 1;
     event.wuxieCount = nextCount;
@@ -669,8 +699,8 @@ function touliangEligibleTargets(
   state: EngineState,
   playerId: PlayerId,
   helpers: EngineHelpers,
+  handSize = helpers.getPlayer(playerId).hand.length,
 ): PlayerId[] {
-  const handSize = helpers.getPlayer(playerId).hand.length;
   return state.players
     .filter((player) => player.id !== playerId && !player.hasLeftGame)
     .filter((player) => Math.abs(player.hand.length - handSize) <= 6)
@@ -713,13 +743,17 @@ const TOULIANG_CARD: CardPlugin = {
     'affects_hand',
   ] satisfies CardTag[],
   canPlay(state: EngineState, playerId: PlayerId, _view, helpers: EngineHelpers): boolean {
-    return touliangEligibleTargets(state, playerId, helpers).length > 0;
+    // The card itself leaves the hand before resolution, so compare post-play counts.
+    const postPlayHandSize = Math.max(0, helpers.getPlayer(playerId).hand.length - 1);
+    return touliangEligibleTargets(state, playerId, helpers, postPlayHandSize).length > 0;
   },
   onPlay(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers) {
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return;
     const card = pickPlayedCard(event);
     if (!card) return;
+
+    applyNonColorWildBasePolicy(state, card, event.playerId, helpers);
 
     const eligible = touliangEligibleTargets(state, event.playerId, helpers);
     const explicitTarget = event.targetIds?.[0];
@@ -828,9 +862,46 @@ const NANMAN_COLOR_CONTINUATION: ContinuationHandler = {
   },
 };
 
+function nanmanPlayableShaUids(helpers: EngineHelpers, targetId: PlayerId, color: MonoColor): CardUid[] {
+  return helpers
+    .getPlayer(targetId)
+    .hand.filter((card) => {
+      const view = helpers.queryCardView(targetId, card);
+      if (!isShaView(view)) return false;
+      return view.color === color || view.color === 'wild';
+    })
+    .map((card) => card.uid);
+}
+
+/** 南蛮入侵 response is mandatory whenever a matching 【杀】 is held. */
+function suspendNanmanResponse(
+  helpers: EngineHelpers,
+  event: ResolveTrickEvent,
+  targetId: PlayerId,
+  color: MonoColor,
+  reopened = false,
+): void {
+  const playableShaUids = nanmanPlayableShaUids(helpers, targetId, color);
+  helpers.suspendForPrompt(
+    {
+      kind: 'RESPOND_NANMAN',
+      playerId: targetId,
+      title: '南蛮入侵',
+      description: `打出一张${COLOR_CN[color]}色【杀】，否则摸 1 张牌。`,
+      canPass: playableShaUids.length === 0,
+      sourceEventId: event.id,
+      requiredColor: color,
+      playableShaUids,
+      activatableSkills: [],
+    },
+    NANMAN_RESPONSE_HANDLER_KEY,
+    { targetId, requiredColor: color, sourcePlayerId: event.sourcePlayerId, reopened },
+  );
+}
+
 const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
   key: NANMAN_RESPONSE_HANDLER_KEY,
-  handle(state, action, continuation, _frame, helpers) {
+  handle(state, action, continuation, frame, helpers) {
     const meta = continuation.meta ?? {};
     const targetId = typeof meta.targetId === 'string' ? meta.targetId : action.playerId;
     const requiredColor = meta.requiredColor as MonoColor | undefined;
@@ -855,15 +926,17 @@ const NANMAN_RESPONSE_CONTINUATION: ContinuationHandler = {
 
       player.hand.splice(cardIdx, 1);
       helpers.discardCard(card);
-      if (player.hand.length === 1 && !player.wushuangDeclared) {
-        player.wushuangVulnerable = true;
-      } else if (player.hand.length === 0 && !player.hasLeftGame) {
-        helpers.pushEvent({
-          type: 'CHECK_WIN',
-          candidatePlayerId: player.id,
-          reason: 'empty_hand',
-          lastPlayedCard: card,
-        });
+      settleResponseHandAfterPlay(state, helpers, targetId, card);
+      return;
+    }
+
+    const stillEligible =
+      requiredColor !== undefined ? nanmanPlayableShaUids(helpers, targetId, requiredColor) : [];
+    if (action.type === 'PASS' && stillEligible.length > 0 && requiredColor !== undefined) {
+      // Holding an eligible 【杀】: the response cannot be skipped, re-ask instead.
+      const sourceEvent = frame?.event.type === 'RESOLVE_TRICK' ? (frame.event as ResolveTrickEvent) : undefined;
+      if (sourceEvent) {
+        suspendNanmanResponse(helpers, sourceEvent, targetId, requiredColor, true);
       }
       return;
     }
@@ -920,29 +993,7 @@ const NANMAN_CARD: CardPlugin = {
     const target = helpers.getPlayer(targetId);
     if (target.hasLeftGame) return;
 
-    const playableShaUids = target.hand
-      .filter((card) => {
-        const view = helpers.queryCardView(targetId, card);
-        if (!isShaView(view)) return false;
-        return view.color === color || view.color === 'wild';
-      })
-      .map((card) => card.uid);
-
-    helpers.suspendForPrompt(
-      {
-        kind: 'RESPOND_NANMAN',
-        playerId: targetId,
-        title: '南蛮入侵',
-        description: `打出一张${COLOR_CN[color]}色【杀】，否则摸 1 张牌。`,
-        canPass: true,
-        sourceEventId: event.id,
-        requiredColor: color,
-        playableShaUids,
-        activatableSkills: [],
-      },
-      NANMAN_RESPONSE_HANDLER_KEY,
-      { targetId, requiredColor: color, sourcePlayerId: event.sourcePlayerId },
-    );
+    suspendNanmanResponse(helpers, event, targetId, color);
   },
   continuations: [NANMAN_COLOR_CONTINUATION, NANMAN_RESPONSE_CONTINUATION],
 };

@@ -320,6 +320,30 @@ function chooseChallengeResponse(
     return { type: 'PLAY_CARD', playerId: botId, cardUid: card.uid, promptId: prompt.id };
   }
 
+  // Defensive fallbacks so a bot never sends PASS when a mandatory response exists.
+  const fallbackCombo = prompt.playableCombos[0];
+  if (fallbackCombo) {
+    return {
+      type: 'PLAY_COMBO',
+      playerId: botId,
+      cardUids: [...fallbackCombo.cardUids],
+      asSlug: fallbackCombo.asSlug,
+      promptId: prompt.id,
+    };
+  }
+  const fallbackUid = prompt.playableCardUids[0];
+  if (fallbackUid) {
+    return { type: 'PLAY_CARD', playerId: botId, cardUid: fallbackUid, promptId: prompt.id };
+  }
+
+  // Ask same-faction allies via 刘备【激将】 / 曹操【护驾】 before taking penalty.
+  const rescueSkill = prompt.activatableSkills.find(
+    (skill) => skill.skillId === 'liubei.jijiang' || skill.skillId === 'caocao.hujia',
+  );
+  if (rescueSkill) {
+    return { type: 'ACTIVATE_SKILL', playerId: botId, skillId: rescueSkill.skillId, promptId: prompt.id };
+  }
+
   return { type: 'PASS', playerId: botId, promptId: prompt.id };
 }
 
@@ -350,6 +374,10 @@ function chooseNanmanResponse(
   const card = pickBestCard(view, botId, playable, 'normal');
   if (card) {
     return { type: 'PLAY_CARD', playerId: botId, cardUid: card.uid, promptId: prompt.id };
+  }
+  const fallbackUid = prompt.playableShaUids[0];
+  if (fallbackUid) {
+    return { type: 'PLAY_CARD', playerId: botId, cardUid: fallbackUid, promptId: prompt.id };
   }
   return { type: 'PASS', playerId: botId, promptId: prompt.id };
 }

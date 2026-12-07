@@ -19,6 +19,7 @@ const JIU_SHA_SLUG = 'jiu_sha';
 const JUE_DOU_SLUG = 'jue_dou';
 
 const LONGDAN_MODIFIER_ID = 'modifier:zhaoyun.longdan:jiusha_duel_swap';
+const LONGDAN_RULE_ID = 'interact:zhaoyun.longdan:jiusha_duel_swap';
 const LONGDAN_CONVERT_HOOK_ID = 'skill:zhaoyun.longdan:jue_dou_as_jiu_sha';
 
 type PlayCardEvent = Extract<ResolutionFrame['event'], { type: 'PLAY_CARD' }>;
@@ -51,6 +52,7 @@ const LONGDAN_AS_CARD_MODIFIER: CardViewModifier = {
   sourceId: LONGDAN_SKILL_ID,
   layer: 'L2_AS_CARD',
   priority: 20,
+  interactionRuleId: LONGDAN_RULE_ID,
   appliesTo(state: EngineState, ownerId: PlayerId, view): boolean {
     if (view.slug !== JIU_SHA_SLUG && view.slug !== JUE_DOU_SLUG) return false;
     return hasLongdan(state, ownerId);
@@ -86,7 +88,8 @@ const LONGDAN_CONVERT_HOOK: EventHook = {
   phase: 'BEFORE',
   eventTypes: ['PLAY_CARD'],
   priority: 5,
-  when(state: EngineState, frame: ResolutionFrame): boolean {
+  when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
+    if (!helpers.isRuleEnabled(LONGDAN_RULE_ID)) return false;
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return false;
     const card = playedCard(event);
@@ -110,12 +113,17 @@ const LONGDAN_CONVERT_HOOK: EventHook = {
     // Normal turn, unconverted play that only matches baseCard via its converted alias
     // (e.g. red 酒杀 played onto blue 决斗, or red 决斗 played onto blue 酒杀).
     const baseCard = state.baseCard.card;
+    // Only ever auto-convert the untouched printed face: an explicit user/skill
+    // choice (`asSlug: 'jue_dou'` / `'jiu_sha'`) is handled above and never clobbered.
     if (event.asSlug === card.slug && baseCard !== null) {
       const base = state.baseCard;
       const altSlug = card.slug === JIU_SHA_SLUG ? JUE_DOU_SLUG : JIU_SHA_SLUG;
+      const baseHasColor = base.effectiveColor !== null;
+      // Wild base card (effectiveColor === null) imposes no colour requirement, so
+      // colour matching must not force a conversion there; content matching decides.
       const matchesPrinted =
         card.baseColor === 'wild' ||
-        (base.effectiveColor !== null && card.baseColor === base.effectiveColor) ||
+        (baseHasColor && card.baseColor === base.effectiveColor) ||
         (base.matchContent && card.slug === baseCard.slug);
       const matchesAlias = base.matchContent && baseCard.slug === altSlug;
       return !matchesPrinted && matchesAlias;

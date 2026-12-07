@@ -18,6 +18,8 @@ export interface BaseCardState {
   /** False when Lvbu [Wushuang] clears content matching so only color applies */
   matchContent: boolean;
   sourcePlayerId?: PlayerId;
+  /** Effective slug used when the base card was materialized from a conversion (e.g. 酒杀). */
+  effectiveSlug?: string;
 }
 
 export interface ChallengeState {
@@ -46,6 +48,8 @@ export interface PlayerPublicView {
   isChained: boolean;
   isFlipped: boolean;
   hasLightning: boolean;
+  /** Number of 闪电 cards currently attached to the player (public information). */
+  lightningCount?: number;
   hasLeftGame: boolean;
   wushuangDeclared: boolean;
   wushuangVulnerable: boolean;

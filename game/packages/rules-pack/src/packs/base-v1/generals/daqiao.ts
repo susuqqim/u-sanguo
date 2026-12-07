@@ -33,10 +33,14 @@ const WILD_TAGS: CardTag[] = ['wild', 'wild_trick'];
  * Only the effective view is rewritten — `view.base.baseTags` stays untouched.
  * That keeps 贾诩【帷幕】working: `weimuMatchMode='effective'` sees the wild tags
  * (the trick lands), while `'base'` still sees the printed `mono_trick` (immune).
+ *
+ * The modifier is gated by `interact:daqiao.guose:lebusishu_wild`, so disabling
+ * that entry in the `/sandbox` interaction matrix immediately disables 国色.
  */
 const GUOSE_MODIFIER: CardViewModifier = {
   id: 'skill:daqiao.guose:le_bu_si_shu_wild',
   sourceId: GUOSE_SKILL_ID,
+  interactionRuleId: 'interact:daqiao.guose:lebusishu_wild',
   layer: 'L1_COLOR_AND_TAGS',
   priority: 10,
   appliesTo(state: EngineState, ownerId: PlayerId, view): boolean {

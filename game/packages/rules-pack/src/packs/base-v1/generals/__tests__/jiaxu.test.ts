@@ -291,7 +291,9 @@ describe('帷幕 matchMode switch', () => {
 
   it('the interaction rule defaults to effective: converted mono tricks land', () => {
     const test = createJiaxuMatch();
-    expect(test.registry.interactions.get(WEIMU_RULE_ID)?.matchMode).toBe('effective');
+    // 规则本身不再写死 matchMode，默认由 state.policy.weimuMatchMode 决定。
+    expect(test.registry.interactions.get(WEIMU_RULE_ID)?.matchMode).toBeUndefined();
+    expect(test.state.policy.weimuMatchMode).toBe('effective');
 
     resolveConvertedLeBu(test);
 

@@ -56,7 +56,6 @@ const MENGJIN_HOOK: EventHook = {
 
     const pangdeId = findPangdeId(state, event.sourcePlayerId);
     if (pangdeId === undefined || event.sourcePlayerId !== pangdeId) return false;
-    if (event.playerId === pangdeId) return false;
     if (event.sourceCardSlug !== JIU_SHA_SLUG) return false;
 
     return frame.locals.mengjinApplied !== true;

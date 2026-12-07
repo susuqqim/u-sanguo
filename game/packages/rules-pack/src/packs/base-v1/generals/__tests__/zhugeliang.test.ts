@@ -33,7 +33,8 @@ const shuffleHandsApplyHook: EventHook = {
     if (frame.event.customType !== 'SHUFFLE_HANDS') return false;
     return frame.canceled !== true;
   },
-  run(state) {
+  run(state, frame) {
+    state.turnState.custom['shuffleImmunePlayerIds'] = frame.locals.immunePlayerIds;
     state.players[0]!.matchFlags.shuffleHandsApplied = true;
   },
 };
@@ -173,7 +174,10 @@ describe('诸葛亮【观星】', () => {
     expect(reordered.state.discardPile.map((card) => card.uid)).toContain('d1');
     expect(reordered.state.players[0]!.hand).toHaveLength(1);
     expect(reordered.state.deck[0]?.uid).toBe('d0');
+    // 打出展示牌会消耗本回合出牌机会：回合干净地交给下家。
     expect(reordered.state.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(reordered.state.pendingPrompt?.playerId).toBe('p2');
+    expect(reordered.state.players[0]!.usedLimitedSkills).toContain(ZHUGELIANG_SKILL_GUANXING);
 
     const again = activateSkill(
       registry,
@@ -182,7 +186,6 @@ describe('诸葛亮【观星】', () => {
       ZHUGELIANG_SKILL_GUANXING,
     );
     expect(again.ok).toBe(false);
-    expect(again.error).toContain(ZHUGELIANG_SKILL_GUANXING);
   });
 
   it('fills a partial order with the remaining cards in their original order', () => {
@@ -203,7 +206,7 @@ describe('诸葛亮【观星】', () => {
     expect(reordered.state.deck[0]?.uid).toBe('d0');
   });
 
-  it('safely discards the revealed card when it cannot be played', () => {
+  it('returns the revealed card to the deck top when it cannot be played', () => {
     const { registry, state } = setupMatch({ p1Hand: ['tao_red'] });
 
     const activated = activateSkill(registry, state, 'p1', ZHUGELIANG_SKILL_GUANXING);
@@ -217,12 +220,15 @@ describe('诸葛亮【观星】', () => {
     });
 
     expect(reordered.ok).toBe(true);
-    // 蓝色的桃与红色基准牌不匹配：不打出，直接放入弃牌堆。
+    // 蓝色的桃与红色基准牌不匹配：不打出，原样放回牌堆顶（不弃置）。
     expect(reordered.state.baseCard.card?.uid).toBe('base_card');
     expect(reordered.state.baseCard.effectiveColor).toBe('red');
     expect(reordered.state.players[0]!.hand).toHaveLength(1);
-    expect(reordered.state.discardPile.map((card) => card.uid)).toContain('d2');
-    expect(reordered.state.deck[0]?.uid).toBe('d3');
+    expect(reordered.state.discardPile.map((card) => card.uid)).not.toContain('d2');
+    expect(reordered.state.deck[0]?.uid).toBe('d2');
+    // 诸葛亮保留本回合正常行动窗口。
+    expect(reordered.state.pendingPrompt?.kind).toBe('TURN_ACTION');
+    expect(reordered.state.pendingPrompt?.playerId).toBe('p1');
     expect(reordered.state.logs.some((entry) => entry.text.includes('观星'))).toBe(true);
   });
 });
@@ -350,7 +356,12 @@ describe('诸葛亮【空城】', () => {
       choice: true,
     });
     expect(cancelled.ok).toBe(true);
-    expect(cancelled.state.players[0]!.matchFlags.shuffleHandsApplied).toBeUndefined();
+    // 空城不再取消整次洗混：frame 不被取消（洗混照常结算），改为把诸葛亮列入免疫名单。
+    expect(cancelled.state.players[0]!.matchFlags.shuffleHandsApplied).toBe(true);
+    expect(
+      cancelled.state.logs.some((entry) => entry.effectSource === ZHUGELIANG_SKILL_KONGCHENG),
+    ).toBe(true);
+    expect(cancelled.state.players[0]!.hand.map((card) => card.uid)).toEqual(['p1_0_wind_sha_red']);
 
     const second = setupMatch({ p1Hand: ['wind_sha_red'], p2Hand: ['wind_sha_blue'] });
     pushAndDrain(second.registry, second.state, {

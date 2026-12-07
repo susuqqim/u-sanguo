@@ -51,6 +51,8 @@ export interface PlayerState {
   isChained: boolean;
   isFlipped: boolean;
   hasLightning: boolean;
+  /** 闪电 cards attached to this player; `hasLightning` is kept for compatibility. */
+  lightningCards?: CardInstance[];
   hasLeftGame: boolean;
   wushuangDeclared: boolean;
   wushuangVulnerable: boolean;
@@ -249,6 +251,15 @@ export interface EngineState {
   stack: ResolutionFrame[];
   pendingPrompt: PendingPrompt | null;
   pendingContinuation: PendingContinuation | null;
+  /**
+   * Win checks deferred while a 决战/挑战 is still active. Drained by `resumeTurnFlow`
+   * once the challenge resolves so response cards do not end the match early.
+   */
+  pendingWinChecks?: Array<{
+    candidatePlayerId: PlayerId;
+    lastPlayedCard?: CardInstance;
+    lastTrickCanceled?: boolean;
+  }>;
   logs: GameLogEntry[];
   winner: WinnerInfo | null;
   nextEventSeq: number;
@@ -287,6 +298,8 @@ export interface CardViewModifier {
   sourceId: string;
   layer: 'L1_COLOR_AND_TAGS' | 'L2_AS_CARD';
   priority: number;
+  /** Optional interaction-rule gate: the modifier is skipped while the rule is disabled. */
+  interactionRuleId?: string;
   appliesTo: (state: EngineState, ownerId: PlayerId, view: EffectiveCardView) => boolean;
   transform: (state: EngineState, ownerId: PlayerId, view: EffectiveCardView) => EffectiveCardView;
 }
@@ -304,6 +317,8 @@ export interface PlayRuleModifier {
   sourceId: string;
   layer: 'L3_PLAY_MATCHING' | 'L4_LIMITS';
   priority: number;
+  /** Optional interaction-rule gate: the modifier is skipped while the rule is disabled. */
+  interactionRuleId?: string;
   canPlayCard?: (state: EngineState, ctx: PlayMatchContext, currentAllowed: boolean) => boolean;
   getStartingHandSize?: (state: EngineState, playerId: PlayerId, current: number) => number;
   getMaxHandSize?: (state: EngineState, playerId: PlayerId, current: number | null) => number | null;

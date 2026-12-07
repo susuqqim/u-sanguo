@@ -83,6 +83,8 @@ const JIZHI_HOOK: EventHook = {
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = playCardEvent(frame);
     if (event === null) return false;
+    // 被【无懈可击】完全抵消的锦囊不触发集智。
+    if (frame.canceled || frame.locals.lastTrickCanceled === true) return false;
     if (!helpers.hasActiveSkill(event.playerId, JIZHI_SKILL_ID)) return false;
     return playHasTag(event, MONO_TRICK_TAG);
   },
@@ -156,6 +158,8 @@ const QICAI_HOOK: EventHook = {
   when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = playCardEvent(frame);
     if (event === null) return false;
+    // 被【无懈可击】完全抵消的锦囊不触发奇才的目标重定向。
+    if (frame.canceled || frame.locals.lastTrickCanceled === true) return false;
     if (!helpers.hasActiveSkill(event.playerId, QICAI_SKILL_ID)) return false;
     return playHasTag(event, WILD_TRICK_TAG);
   },

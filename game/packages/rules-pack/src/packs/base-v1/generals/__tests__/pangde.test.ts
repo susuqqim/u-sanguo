@@ -168,12 +168,13 @@ describe('庞德【猛进】', () => {
     expect(handSize(state, 'p2')).toBe(2);
   });
 
-  it('does not trigger when 庞德 himself draws from his own 酒杀', () => {
+  it('triggers when 庞德 himself draws from his own 酒杀', () => {
     const { registry, state } = createState();
 
     settleDraw(state, registry, jiushaPenaltyDraw({ playerId: 'p1' }));
 
-    expect(handSize(state, 'p1')).toBe(2);
+    // 【猛进】额外摸 1：2（基础惩罚）+ 1 = 3。
+    expect(handSize(state, 'p1')).toBe(3);
   });
 
   it('leaves an already-replaced draw alone', () => {

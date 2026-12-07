@@ -22,10 +22,9 @@ export const BASE_INTERACTIONS: InteractionRule[] = [
     source: { kind: 'skill', value: 'jiaxu.weimu' },
     target: { kind: 'tag', value: 'mono_trick' },
     relation: 'immune',
-    matchMode: 'effective',
     priority: 5,
     enabled: true,
-    note: '贾诩【帷幕】免疫单色锦囊牌（matchMode=effective 时大乔【国色】转为多色的乐不思蜀可生效，设为 base 则仍免疫）。',
+    note: '贾诩【帷幕】免疫单色锦囊牌。matchMode 默认由 state.policy.weimuMatchMode 决定（effective 时大乔【国色】转为多色的乐不思蜀可生效，base 时仍免疫）；沙盒 Overlay 显式设置 rule.matchMode 可覆盖策略。',
   },
   {
     id: 'interact:luxun.qianxun:immune_lebusishu',

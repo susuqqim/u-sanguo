@@ -24,6 +24,8 @@ const YIJI_TARGETS_HANDLER_KEY = 'skill:guojia.yiji:targets';
 
 const YIJI_KEEP_MIN = 2;
 const YIJI_TARGET_COUNT = 2;
+/** 2 kept + at least 1 card for each of the 2 targets. */
+const YIJI_MIN_DRAW = YIJI_KEEP_MIN + YIJI_TARGET_COUNT;
 
 type RevealTopDeckEvent = Extract<ResolutionFrame['event'], { type: 'REVEAL_TOP_DECK' }>;
 type DrawCardsEvent = Extract<ResolutionFrame['event'], { type: 'DRAW_CARDS' }>;
@@ -205,10 +207,6 @@ function yijiSplitMode(state: EngineState): YijiSplitMode {
     : 'keep_odd';
 }
 
-function yijiMinDraw(mode: YijiSplitMode): number {
-  return mode === 'allow_extra_to_first' ? 3 : 4;
-}
-
 interface YijiMetaBase {
   playerId: PlayerId;
   drawnUids: CardUid[];
@@ -238,7 +236,8 @@ function yijiTrigger(state: EngineState, event: DrawCardsEvent, helpers: EngineH
   if (!player || player.usedLimitedSkills.includes(YIJI_SKILL_ID)) return null;
 
   const drawnUids = drawnUidsOf(state, event);
-  if (drawnUids.length < yijiMinDraw(yijiSplitMode(state))) return null;
+  // 至少 4 张：保留 2 张后仍能保证两名玩家各得 1 张。
+  if (drawnUids.length < YIJI_MIN_DRAW) return null;
 
   const otherPlayerIds = otherAlivePlayerIds(state, playerId);
   if (otherPlayerIds.length < YIJI_TARGET_COUNT) return null;
@@ -314,7 +313,8 @@ const YIJI_CONFIRM_CONTINUATION: ContinuationHandler = {
     });
 
     const mode = yijiSplitMode(state);
-    const maxKeep = drawnUids.length - (mode === 'allow_extra_to_first' ? 1 : 2);
+    // Always leave at least one card per target, so maxKeep can never exceed n-2.
+    const maxKeep = drawnUids.length - YIJI_TARGET_COUNT;
     if (maxKeep < YIJI_KEEP_MIN) return;
 
     const prompt: ChooseCardsPayload = {
@@ -358,18 +358,23 @@ const YIJI_KEEP_CONTINUATION: ContinuationHandler = {
         list.indexOf(uid) === index &&
         player.hand.some((card) => card.uid === uid),
     );
+    const maxKeep = drawnUids.length - YIJI_TARGET_COUNT;
     if (kept.length < YIJI_KEEP_MIN) return;
+    // Defensive clamp: never keep so many that a target would receive nothing.
+    if (kept.length > maxKeep) kept.length = maxKeep;
 
     const remaining = drawnUids.filter((uid) => !kept.includes(uid));
 
-    // keep_odd: an odd remainder cannot be split evenly, so Guojia keeps one more.
+    // keep_odd (floor_remainder_kept): an odd remainder cannot be split evenly,
+    // so Guojia keeps one more until the remainder is even (and >= 2).
     if (mode === 'keep_odd' && remaining.length % 2 === 1) {
       const extra = remaining.shift();
       if (extra) kept.push(extra);
     }
 
     const giveUids = remaining.filter((uid) => player.hand.some((card) => card.uid === uid));
-    if (giveUids.length === 0) return;
+    // Both targets must always receive at least one card.
+    if (giveUids.length < YIJI_TARGET_COUNT) return;
 
     const prompt: ChooseTargetPayload = {
       kind: 'CHOOSE_TARGET',
@@ -409,6 +414,7 @@ const YIJI_TARGETS_CONTINUATION: ContinuationHandler = {
       targets.push(targetId);
     }
     if (targets.length < YIJI_TARGET_COUNT) return;
+    if (giveUids.length < YIJI_TARGET_COUNT) return;
 
     const firstCount = Math.ceil(giveUids.length / 2);
     const splits: Array<{ targetId: PlayerId; cardUids: CardUid[] }> = [
@@ -417,7 +423,7 @@ const YIJI_TARGETS_CONTINUATION: ContinuationHandler = {
     ];
 
     for (const split of splits) {
-      if (split.cardUids.length === 0) continue;
+      if (split.cardUids.length === 0) return;
       const payload: TransferCardsPayload = {
         type: 'TRANSFER_CARDS',
         fromPlayerId: playerId,

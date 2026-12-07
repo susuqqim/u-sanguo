@@ -341,8 +341,8 @@ const jijiuSkill: SkillPlugin = {
 
       const huatuo = findPlayer(state, playerId);
       if (!huatuo || huatuo.hasLeftGame) return false;
-      if (huatuo.turnFlags.jijiuUsed === true) return false;
 
+      // 【急救】无每回合次数限制：只要持有多色牌且有可弃目标即可发动。
       if (wildCardsOf(helpers, playerId).length === 0) return false;
       if (overflowPlayerIds(state).length === 0) return false;
 
@@ -354,8 +354,11 @@ const jijiuSkill: SkillPlugin = {
     },
     onActivate(state, action, helpers) {
       const huatuoId = action.playerId;
+      // 记录本次发动（仅供参考/统计），不再作为每回合上限。
       helpers.getPlayer(huatuoId).turnFlags.jijiuUsed = true;
 
+      // 主动技不结束出牌阶段：结算后（含 playedCardCount === 0 的首次行动）
+      // 通过一次额外出牌额度重新打开华佗的行动窗口。
       if (state.challenge === null && state.policy.jijiuTiming === 'own_turn_action') {
         state.turnState.extraPlaysAllowed += 1;
       }

@@ -291,7 +291,7 @@ describe('龙胆: 酒杀当决斗', () => {
 
   it('leaves a plain 决斗 play as a 决斗 when no challenge is running', () => {
     const { registry, state } = createZhaoyunMatch();
-    const card = giveCard(state, 'p1', 'p1_juedou', 'jue_dou_yellow');
+    const card = giveCard(state, 'p1', 'p1_juedou', 'jue_dou_red');
 
     const played = dispatchAction(state, registry, {
       type: 'PLAY_CARD',
@@ -306,7 +306,7 @@ describe('龙胆: 酒杀当决斗', () => {
 
   it('keeps a plain 酒杀 a 酒杀 outside a challenge', () => {
     const { registry, state } = createZhaoyunMatch();
-    const card = giveCard(state, 'p1', 'p1_plain', 'jiu_sha_green');
+    const card = giveCard(state, 'p1', 'p1_plain', 'jiu_sha_red');
 
     const played = dispatchAction(state, registry, {
       type: 'PLAY_CARD',

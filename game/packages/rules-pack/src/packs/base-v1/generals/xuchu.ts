@@ -47,10 +47,24 @@ const luoyiDrawHook: EventHook = {
   run(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers) {
     if (frame.event.type !== 'DRAW_CARDS') return;
     const playerId = frame.event.playerId;
-    if (!findPlayer(state, playerId)) return;
+    const player = findPlayer(state, playerId);
+    if (!player) return;
 
     const jiuCards = findJiuCards(helpers, playerId);
-    if (jiuCards.length === 0) return;
+    if (jiuCards.length === 0) {
+      // 摸到非【酒】时，裸衣不再转化；确保许褚仍有正常的出牌机会，
+      // 否则回合流程会在 playedCardCount === 0 时直接结束回合。
+      helpers.addLog({
+        type: 'skill',
+        actorId: playerId,
+        text: '许褚【裸衣】摸牌后手中无【酒】，本回合继续正常出牌',
+        effectSource: LUOYI_SOURCE_ID,
+      });
+      if (state.turnState.playedCardCount === 0) {
+        state.turnState.extraPlaysAllowed = Math.max(state.turnState.extraPlaysAllowed, 1);
+      }
+      return;
+    }
 
     const prompt: Omit<ChooseCardsPrompt, 'id'> = {
       kind: 'CHOOSE_CARDS',
@@ -136,7 +150,7 @@ const luoyiSkill: SkillPlugin = {
     skillId: LUOYI_SOURCE_ID,
     name: '裸衣',
     desc: '非“决战”状态时，你可以摸一张牌，然后将一张【酒】当作【酒杀】/【决斗】使用。',
-    canActivate(state, playerId, helpers) {
+    canActivate(state, playerId, _helpers) {
       if (state.phase !== 'playing') return false;
       if (state.currentPlayerId !== playerId) return false;
       if (state.challenge?.active === true) return false;
@@ -147,7 +161,8 @@ const luoyiSkill: SkillPlugin = {
       if (!player || player.hasLeftGame) return false;
       if (player.turnFlags.luoyiUsed === true) return false;
 
-      return findJiuCards(helpers, playerId).length > 0;
+      // 手牌无【酒】也可发动：先摸一张，摸到【酒】再转化。
+      return true;
     },
     onActivate(state, action, helpers) {
       const player = helpers.getPlayer(action.playerId);

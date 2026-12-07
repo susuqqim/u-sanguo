@@ -16,6 +16,7 @@ const GAOSHUN_SLUG = 'gaoshun';
 const JINJIU_SKILL_ID = 'gaoshun.jinjiu';
 const XIANZHEN_SKILL_ID = 'gaoshun.xianzhen';
 const JINJIU_HOOK_ID = 'hook:gaoshun.jinjiu:play_jiu_as_sha';
+const JINJIU_RULE_ID = 'interact:gaoshun.jinjiu:jiu_as_sha';
 
 const JIU_LIKE_SLUGS = new Set(['jiu', 'jiu_sha']);
 const STRIMMED_TAGS = new Set<string>(['jiu', 'jiu_sha', 'starts_challenge']);
@@ -43,6 +44,7 @@ const JINJIU_MODIFIER: CardViewModifier = {
   sourceId: JINJIU_SKILL_ID,
   layer: 'L2_AS_CARD',
   priority: 25,
+  interactionRuleId: JINJIU_RULE_ID,
   appliesTo(state, ownerId, view) {
     if (!JIU_LIKE_SLUGS.has(view.slug)) return false;
     return isJinjiuActive(state, ownerId);
@@ -75,7 +77,8 @@ const JINJIU_HOOK: EventHook = {
   phase: 'BEFORE',
   eventTypes: ['PLAY_CARD'],
   priority: 5,
-  when(state: EngineState, frame: ResolutionFrame, _helpers: EngineHelpers): boolean {
+  when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
+    if (!helpers.isRuleEnabled(JINJIU_RULE_ID)) return false;
     const event = frame.event;
     if (event.type !== 'PLAY_CARD') return false;
     if (event.cardUids.length !== 1) return false;

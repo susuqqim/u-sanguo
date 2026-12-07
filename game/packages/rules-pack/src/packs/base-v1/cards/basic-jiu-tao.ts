@@ -1,5 +1,6 @@
 import type { CardInstance, CardTag, ChooseCardsPrompt, MonoColor, PlayerId } from '@u3k/protocol';
 import type { GameEvent } from '@u3k/engine';
+import { materializeAsSlugBaseCard } from '@u3k/engine';
 import type {
   CardPlugin,
   ContinuationHandler,
@@ -8,7 +9,7 @@ import type {
   ResolutionFrame,
 } from '../../../types.js';
 
-import { isShaView, pickPlayedCard, resolveEffectiveColor } from './basic-sha.js';
+import { isShaView, pickPlayedCard, resolveEffectiveColor, settleResponseHandAfterPlay } from './basic-sha.js';
 
 const JIU_FOLLOWUP_HANDLER_KEY = 'card:jiu:followup';
 const TAO_DISCARD_HANDLER_KEY = 'card:tao:discard';
@@ -78,8 +79,10 @@ function applyJiuSha(
   color: MonoColor | null,
   lastCardSlug: string,
 ): void {
-  helpers.setBaseCard(card, color, true, playerId);
-  if (card.element) state.turnState.lastPlayedShaElement = card.element;
+  const baseCard = materializeAsSlugBaseCard(card, 'jiu_sha', color);
+  helpers.setBaseCard(baseCard, color, true, playerId);
+  state.baseCard.effectiveSlug = 'jiu_sha';
+  if (baseCard.element) state.turnState.lastPlayedShaElement = baseCard.element;
   state.turnState.lastPlayedCardSlug = lastCardSlug;
   enterOrExtendJiusha(state, playerId, lastCardSlug, 2);
 }
@@ -117,15 +120,35 @@ const JIU_FOLLOWUP_CONTINUATION: ContinuationHandler = {
     const uid = action.cardUids[0];
     if (!uid) return;
 
-    const sha = helpers.getPlayer(playerId).hand.find((card) => card.uid === uid);
+    const metaColor = meta.jiuColor;
+    const jiuColor: MonoColor | null =
+      metaColor === 'red' || metaColor === 'yellow' || metaColor === 'blue' || metaColor === 'green'
+        ? metaColor
+        : null;
+
+    const player = helpers.getPlayer(playerId);
+    const shaIdx = player.hand.findIndex((card) => card.uid === uid);
+    if (shaIdx < 0) return;
+    const sha = player.hand[shaIdx];
     if (!sha) return;
 
     const view = helpers.queryCardView(playerId, sha);
     if (!isShaView(view)) return;
 
+    const wusheng =
+      player.turnFlags.wushengAnyColor === true || helpers.hasActiveSkill(playerId, 'guanyu.wusheng');
+    if (!(wusheng || view.color === 'wild' || (jiuColor !== null && view.color === jiuColor))) {
+      return;
+    }
+
     const color = view.color === 'wild' ? null : view.color;
+    // The 杀 leaves the hand before it hits the discard pile so the empty-hand
+    // state and the 无双 flags are computed on the post-play hand.
+    player.hand.splice(shaIdx, 1);
     helpers.discardCard(sha);
+
     applyJiuSha(state, helpers, playerId, sha, color, 'jiu_sha');
+    settleResponseHandAfterPlay(state, helpers, playerId, sha);
   },
 };
 
@@ -152,7 +175,8 @@ const JIU_CARD: CardPlugin = {
     }
 
     const jiuColor = resolveEffectiveColor(event, played);
-    helpers.setBaseCard(played, jiuColor, true, playerId);
+    helpers.setBaseCard(materializeAsSlugBaseCard(played, event.asSlug, jiuColor), jiuColor, true, playerId);
+    state.baseCard.effectiveSlug = event.asSlug;
     state.turnState.lastPlayedCardSlug = event.asSlug;
 
     const eligible = findFollowUpShaCandidates(helpers, playerId, jiuColor, played.uid);
@@ -235,7 +259,8 @@ const TAO_CARD: CardPlugin = {
 
     const playerId = event.playerId;
     const taoColor = resolveEffectiveColor(event, played);
-    helpers.setBaseCard(played, taoColor, true, playerId);
+    helpers.setBaseCard(materializeAsSlugBaseCard(played, event.asSlug, taoColor), taoColor, true, playerId);
+    state.baseCard.effectiveSlug = event.asSlug;
     state.turnState.lastPlayedCardSlug = event.asSlug;
 
     if (taoColor === null) return;

@@ -1,5 +1,6 @@
 import type { CardInstance, CardTag, ChooseTargetPrompt, PlayerId } from '@u3k/protocol';
 import type { GameEvent } from '@u3k/engine';
+import { materializeAsSlugBaseCard } from '@u3k/engine';
 import type {
   CardPlugin,
   ContinuationHandler,
@@ -64,17 +65,21 @@ function applyTrickBaseCard(
   card: CardInstance,
 ): void {
   const color = resolveEffectiveColor(event, card);
+  const baseCard = materializeAsSlugBaseCard(card, event.asSlug, color);
   if (color !== null) {
-    helpers.setBaseCard(card, color, true, event.playerId);
+    helpers.setBaseCard(baseCard, color, true, event.playerId);
+    state.baseCard.effectiveSlug = event.asSlug;
     return;
   }
 
   switch (state.policy.nonColorWildBasePolicy) {
     case 'wild_clears_content_keeps_color':
-      helpers.setBaseCard(card, state.baseCard.effectiveColor ?? null, false, event.playerId);
+      helpers.setBaseCard(baseCard, state.baseCard.effectiveColor ?? null, false, event.playerId);
+      state.baseCard.effectiveSlug = event.asSlug;
       return;
     case 'overwrite_base':
-      helpers.setBaseCard(card, null, true, event.playerId);
+      helpers.setBaseCard(baseCard, null, true, event.playerId);
+      state.baseCard.effectiveSlug = event.asSlug;
       return;
     default:
       // `keep_previous_base`: leave the running base card exactly as it was.
@@ -481,6 +486,7 @@ export const MONO_TRICK_CARDS: CardPlugin[] = [
 // ---------------------------------------------------------------------------
 
 const CHAIN_CONDUCTION_THRESHOLD = 2;
+const CHAIN_CONDUCTION_RULE_ID = 'interact:tiesuo:chain_conduct_over_2';
 
 /**
  * 横置传导 (rules §三（一）铁索连环): when a chained player draws more than 2
@@ -497,12 +503,14 @@ export const CHAIN_CONDUCTION_HOOK: EventHook = {
   phase: 'AFTER',
   eventTypes: ['DRAW_CARDS'],
   priority: 30,
-  when(state: EngineState, frame: ResolutionFrame): boolean {
+  when(state: EngineState, frame: ResolutionFrame, helpers: EngineHelpers): boolean {
     const event = frame.event;
     if (event.type !== 'DRAW_CARDS') return false;
+    if (!helpers.isRuleEnabled(CHAIN_CONDUCTION_RULE_ID)) return false;
     if (event.cause === 'setup' || event.cause === CHAIN_CONDUCT_CAUSE) return false;
     if (event.replaced === true) return false;
-    if (event.count <= CHAIN_CONDUCTION_THRESHOLD) return false;
+    const actualCount = event.drawnCards ? event.drawnCards.length : event.count;
+    if (actualCount <= CHAIN_CONDUCTION_THRESHOLD) return false;
     const drawer = state.players.find((player) => player.id === event.playerId);
     return drawer?.isChained === true;
   },
@@ -510,6 +518,7 @@ export const CHAIN_CONDUCTION_HOOK: EventHook = {
     const event = frame.event;
     if (event.type !== 'DRAW_CARDS') return;
 
+    const actualCount = event.drawnCards ? event.drawnCards.length : event.count;
     const chained = state.players.filter((player) => player.isChained && !player.hasLeftGame);
     if (chained.length === 0) return;
 
@@ -523,7 +532,7 @@ export const CHAIN_CONDUCTION_HOOK: EventHook = {
     for (const player of chained) player.isChained = false;
 
     for (const playerId of conducted) {
-      pushChainConductDraw(helpers, playerId, event.count);
+      pushChainConductDraw(helpers, playerId, actualCount);
     }
   },
 };

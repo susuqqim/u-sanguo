@@ -376,9 +376,11 @@ describe('酒 (single)', () => {
     respondCards(harness, jiuCard(), [redSha.uid]);
 
     expect(harness.discarded).toEqual([redSha]);
-    expect(harness.state.baseCard.card).toBe(redSha);
+    // 基准牌物料化为【酒杀】牌面，物理牌 uid 保持不变。
+    expect(harness.state.baseCard.card).toMatchObject({ uid: redSha.uid, slug: 'jiu_sha' });
     expect(harness.state.baseCard.effectiveColor).toBe('red');
-    expect(harness.state.turnState.lastPlayedShaElement).toBe('wind');
+    // 【酒杀】基准牌是物料化牌面，不再携带元素（元素只属于原始【杀】）。
+    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
     expect(harness.state.turnState.lastPlayedCardSlug).toBe('jiu_sha');
     expect(harness.state.challenge).toEqual({
       active: true,
@@ -443,10 +445,14 @@ describe('酒 + 杀 combo', () => {
     });
 
     expect(harness.prompts).toEqual([]);
-    expect(harness.baseCalls).toEqual([
-      { card: blueSha, effectiveColor: 'blue', matchContent: true, sourcePlayerId: 'p1' },
-    ]);
-    expect(harness.state.turnState.lastPlayedShaElement).toBe('fire');
+    expect(harness.baseCalls).toHaveLength(1);
+    expect(harness.baseCalls[0]).toMatchObject({
+      card: { uid: blueSha.uid, slug: 'jiu_sha' },
+      effectiveColor: 'blue',
+      matchContent: true,
+      sourcePlayerId: 'p1',
+    });
+    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
     expect(harness.state.challenge?.kind).toBe('jiusha_chain');
     expect(harness.state.challenge?.penalty).toBe(2);
     expect(harness.state.challenge?.onlyWeijisifuAllowed).toBe(false);
@@ -481,10 +487,14 @@ describe('酒杀', () => {
 
     playCard(harness, jiuShaCard(), { cards: [card], asSlug: 'jiu_sha' });
 
-    expect(harness.baseCalls).toEqual([
-      { card, effectiveColor: 'green', matchContent: true, sourcePlayerId: 'p1' },
-    ]);
-    expect(harness.state.turnState.lastPlayedShaElement).toBe('ice');
+    expect(harness.baseCalls).toHaveLength(1);
+    expect(harness.baseCalls[0]).toMatchObject({
+      card: { uid: card.uid, slug: 'jiu_sha' },
+      effectiveColor: 'green',
+      matchContent: true,
+      sourcePlayerId: 'p1',
+    });
+    expect(harness.state.turnState.lastPlayedShaElement).toBeUndefined();
     expect(harness.state.challenge).toEqual({
       active: true,
       kind: 'jiusha_chain',
@@ -512,9 +522,13 @@ describe('酒杀', () => {
 
     playCard(harness, jiuShaCard(), { cards: [card], asSlug: 'jiu_sha' });
 
-    expect(harness.baseCalls).toEqual([
-      { card, effectiveColor: 'red', matchContent: true, sourcePlayerId: 'p1' },
-    ]);
+    expect(harness.baseCalls).toHaveLength(1);
+    expect(harness.baseCalls[0]).toMatchObject({
+      card: { uid: card.uid, slug: 'jiu_sha' },
+      effectiveColor: 'red',
+      matchContent: true,
+      sourcePlayerId: 'p1',
+    });
     expect(harness.state.challenge?.kind).toBe('duel');
     expect(harness.state.challenge?.penalty).toBe(4);
     expect(harness.state.challenge?.duelResponderId).toBe('p2');
