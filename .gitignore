@@ -1,0 +1,27 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Node / Python
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.vite/
+coverage/
+replays/
+
+# Raw scans, PDFs & test samples
+/*.pdf
+/图/
+/test_samples/
+
+# Heavy card-pipeline raw inputs & intermediate/QA artifacts
+/card-pipeline/assets/
+/card-pipeline/output/*
+!/card-pipeline/output/dist/
+/card-pipeline/output/dist/png-2x/
+/card-pipeline/output/dist/qa/
+/card-pipeline/output/dist/generals/png-2x/
+/card-pipeline/output/dist/generals/qa/

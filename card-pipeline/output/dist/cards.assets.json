@@ -1,0 +1,1334 @@
+{
+  "meta": {
+    "title": "《U三国》数字资产量产线 · 游戏就绪资产清单",
+    "version": "1.2.0",
+    "task_key": "u3k:dist-cards",
+    "generated_at": "2026-11-29 17:46:14",
+    "canvas_2x": [
+      750,
+      1050
+    ],
+    "canvas_1x": [
+      375,
+      525
+    ],
+    "format": {
+      "png_2x": "PNG RGBA lossless",
+      "webp_2x": "WebP RGBA q=92 method=6",
+      "webp_1x": "WebP RGBA q=90 method=6, LANCZOS downscale"
+    },
+    "sha256_of": "png-2x 母版字节",
+    "naming_rule": {
+      "monochrome_face": "{slug}_{color}.png",
+      "wild_face": "{slug}_wild.png",
+      "identity_face": "identity_{slug}.png",
+      "card_back": "card_back.png"
+    },
+    "source_masters": {
+      "monochrome": "output/work/mono_elem_a|mono_elem_b|mono_basic|mono_trick4",
+      "wild": "output/work/wild_sharp_fix (外科精修终版)",
+      "identity_and_back": "output/work/wild_id_back"
+    },
+    "paths_base": "output/dist/"
+  },
+  "stats": {
+    "total_unique_assets": 64,
+    "unique_hand_faces": 59,
+    "hand_deck_total": 108,
+    "monochrome_deck_total": 92,
+    "wild_deck_total": 16,
+    "unique_monochrome_faces": 52,
+    "unique_wild_faces": 7,
+    "identity_count": 4,
+    "card_back_count": 1,
+    "sizes": {
+      "png_2x": {
+        "bytes": 7574357,
+        "kb": 7396.8,
+        "mb": 7.22
+      },
+      "webp_2x": {
+        "bytes": 2768866,
+        "kb": 2704.0,
+        "mb": 2.64
+      },
+      "webp_1x": {
+        "bytes": 1221902,
+        "kb": 1193.3,
+        "mb": 1.17
+      },
+      "all_formats": {
+        "bytes": 11565125,
+        "kb": 11294.1,
+        "mb": 11.03
+      }
+    }
+  },
+  "hand_cards": [
+    {
+      "id": "wind_sha_yellow",
+      "slug": "wind_sha",
+      "name_cn": "风杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wind_sha_yellow.png",
+        "webp_2x": "webp-2x/wind_sha_yellow.webp",
+        "webp_1x": "webp-1x/wind_sha_yellow.webp"
+      },
+      "bytes_png_2x": 93792,
+      "bytes_webp_2x": 35766,
+      "bytes_webp_1x": 15512,
+      "sha256": "eab4c89c53fdd32c5ac61245511c5367c630ef683a64a81c8ed73517bb0073d3"
+    },
+    {
+      "id": "wind_sha_red",
+      "slug": "wind_sha",
+      "name_cn": "风杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wind_sha_red.png",
+        "webp_2x": "webp-2x/wind_sha_red.webp",
+        "webp_1x": "webp-1x/wind_sha_red.webp"
+      },
+      "bytes_png_2x": 97553,
+      "bytes_webp_2x": 41948,
+      "bytes_webp_1x": 18650,
+      "sha256": "212309a41e3b5345a2f5952e10b4f9cc4a0b327d19959d0b22333456a8cd40b3"
+    },
+    {
+      "id": "wind_sha_blue",
+      "slug": "wind_sha",
+      "name_cn": "风杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wind_sha_blue.png",
+        "webp_2x": "webp-2x/wind_sha_blue.webp",
+        "webp_1x": "webp-1x/wind_sha_blue.webp"
+      },
+      "bytes_png_2x": 101430,
+      "bytes_webp_2x": 41632,
+      "bytes_webp_1x": 18356,
+      "sha256": "25791a12492ce69d0b2df7b91f9629efe543d4eddee57df44e03d1b6a58d50c0"
+    },
+    {
+      "id": "wind_sha_green",
+      "slug": "wind_sha",
+      "name_cn": "风杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wind_sha_green.png",
+        "webp_2x": "webp-2x/wind_sha_green.webp",
+        "webp_1x": "webp-1x/wind_sha_green.webp"
+      },
+      "bytes_png_2x": 105967,
+      "bytes_webp_2x": 37216,
+      "bytes_webp_1x": 16702,
+      "sha256": "3e6d79f44bd3b970fae55dafcc9fd0c191becdaabf7ca3f93a052df22873eaee"
+    },
+    {
+      "id": "ice_sha_yellow",
+      "slug": "ice_sha",
+      "name_cn": "冰杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/ice_sha_yellow.png",
+        "webp_2x": "webp-2x/ice_sha_yellow.webp",
+        "webp_1x": "webp-1x/ice_sha_yellow.webp"
+      },
+      "bytes_png_2x": 105913,
+      "bytes_webp_2x": 39268,
+      "bytes_webp_1x": 16730,
+      "sha256": "7a2e7c4e01e136e3b79fc47d4605004b90944fad4df4cfd4da5482ed5f354db7"
+    },
+    {
+      "id": "ice_sha_red",
+      "slug": "ice_sha",
+      "name_cn": "冰杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/ice_sha_red.png",
+        "webp_2x": "webp-2x/ice_sha_red.webp",
+        "webp_1x": "webp-1x/ice_sha_red.webp"
+      },
+      "bytes_png_2x": 110703,
+      "bytes_webp_2x": 46172,
+      "bytes_webp_1x": 21124,
+      "sha256": "e9039e0c47c7403798f79020a0229a07b246b98d4ddcc57717746c9a43b5e344"
+    },
+    {
+      "id": "ice_sha_blue",
+      "slug": "ice_sha",
+      "name_cn": "冰杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/ice_sha_blue.png",
+        "webp_2x": "webp-2x/ice_sha_blue.webp",
+        "webp_1x": "webp-1x/ice_sha_blue.webp"
+      },
+      "bytes_png_2x": 115692,
+      "bytes_webp_2x": 46664,
+      "bytes_webp_1x": 21124,
+      "sha256": "87126e7e410d4b29ed78fe49bb7898b5541337f4a4d59f071d3178e1cda13055"
+    },
+    {
+      "id": "ice_sha_green",
+      "slug": "ice_sha",
+      "name_cn": "冰杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/ice_sha_green.png",
+        "webp_2x": "webp-2x/ice_sha_green.webp",
+        "webp_1x": "webp-1x/ice_sha_green.webp"
+      },
+      "bytes_png_2x": 120431,
+      "bytes_webp_2x": 41058,
+      "bytes_webp_1x": 18696,
+      "sha256": "08a6c9fa810f0c6ec082a3992e78be1896cb453659c0594b3cd4109c66d8f6a3"
+    },
+    {
+      "id": "earth_sha_yellow",
+      "slug": "earth_sha",
+      "name_cn": "土杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/earth_sha_yellow.png",
+        "webp_2x": "webp-2x/earth_sha_yellow.webp",
+        "webp_1x": "webp-1x/earth_sha_yellow.webp"
+      },
+      "bytes_png_2x": 85622,
+      "bytes_webp_2x": 32572,
+      "bytes_webp_1x": 14078,
+      "sha256": "12b3156c85f592c1fc9d1fd26dae5ae7dedd6b29d9b3ab96492892d784064a5d"
+    },
+    {
+      "id": "earth_sha_red",
+      "slug": "earth_sha",
+      "name_cn": "土杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/earth_sha_red.png",
+        "webp_2x": "webp-2x/earth_sha_red.webp",
+        "webp_1x": "webp-1x/earth_sha_red.webp"
+      },
+      "bytes_png_2x": 88777,
+      "bytes_webp_2x": 38238,
+      "bytes_webp_1x": 17100,
+      "sha256": "b0dca959c57c0016e9018aa8890798969c16db9d92c97aca016a27dfbc33f251"
+    },
+    {
+      "id": "earth_sha_blue",
+      "slug": "earth_sha",
+      "name_cn": "土杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/earth_sha_blue.png",
+        "webp_2x": "webp-2x/earth_sha_blue.webp",
+        "webp_1x": "webp-1x/earth_sha_blue.webp"
+      },
+      "bytes_png_2x": 92163,
+      "bytes_webp_2x": 38504,
+      "bytes_webp_1x": 17364,
+      "sha256": "dbe653dae5082c1b48fa3849b2b836cbeff90bbe559907d36c594ec1bd6bb307"
+    },
+    {
+      "id": "earth_sha_green",
+      "slug": "earth_sha",
+      "name_cn": "土杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/earth_sha_green.png",
+        "webp_2x": "webp-2x/earth_sha_green.webp",
+        "webp_1x": "webp-1x/earth_sha_green.webp"
+      },
+      "bytes_png_2x": 96117,
+      "bytes_webp_2x": 34082,
+      "bytes_webp_1x": 15634,
+      "sha256": "b928c3711f7889f07dbde6273c28cd9d5fee08685a17fcb964ece7124c1d1bf1"
+    },
+    {
+      "id": "thunder_sha_yellow",
+      "slug": "thunder_sha",
+      "name_cn": "雷杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/thunder_sha_yellow.png",
+        "webp_2x": "webp-2x/thunder_sha_yellow.webp",
+        "webp_1x": "webp-1x/thunder_sha_yellow.webp"
+      },
+      "bytes_png_2x": 99264,
+      "bytes_webp_2x": 38308,
+      "bytes_webp_1x": 16230,
+      "sha256": "83b76f6e2eadc34dfcea4126bd743b6422af0ad7a78bdcd899f4ee964404f81b"
+    },
+    {
+      "id": "thunder_sha_red",
+      "slug": "thunder_sha",
+      "name_cn": "雷杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/thunder_sha_red.png",
+        "webp_2x": "webp-2x/thunder_sha_red.webp",
+        "webp_1x": "webp-1x/thunder_sha_red.webp"
+      },
+      "bytes_png_2x": 102484,
+      "bytes_webp_2x": 43966,
+      "bytes_webp_1x": 19808,
+      "sha256": "5b96c8d41b900f5664aa173aa902886e2e31c1edb4b2706f2932730c4d125ce5"
+    },
+    {
+      "id": "thunder_sha_blue",
+      "slug": "thunder_sha",
+      "name_cn": "雷杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/thunder_sha_blue.png",
+        "webp_2x": "webp-2x/thunder_sha_blue.webp",
+        "webp_1x": "webp-1x/thunder_sha_blue.webp"
+      },
+      "bytes_png_2x": 107056,
+      "bytes_webp_2x": 44506,
+      "bytes_webp_1x": 19480,
+      "sha256": "e7bf1f48b70cea4e09a01f651b2816f901a4bb7e98ac71a6fddfd398ae105c2e"
+    },
+    {
+      "id": "thunder_sha_green",
+      "slug": "thunder_sha",
+      "name_cn": "雷杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/thunder_sha_green.png",
+        "webp_2x": "webp-2x/thunder_sha_green.webp",
+        "webp_1x": "webp-1x/thunder_sha_green.webp"
+      },
+      "bytes_png_2x": 111834,
+      "bytes_webp_2x": 39302,
+      "bytes_webp_1x": 17868,
+      "sha256": "4cb69100b3436ff91eeb92d0df439afffa1e1414d0f47eea8defc2f323e5015a"
+    },
+    {
+      "id": "fire_sha_yellow",
+      "slug": "fire_sha",
+      "name_cn": "火杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/fire_sha_yellow.png",
+        "webp_2x": "webp-2x/fire_sha_yellow.webp",
+        "webp_1x": "webp-1x/fire_sha_yellow.webp"
+      },
+      "bytes_png_2x": 90624,
+      "bytes_webp_2x": 33984,
+      "bytes_webp_1x": 14822,
+      "sha256": "98fb6927289dd10fcec5e4589898b3242d308a4fecd775f0102df8efc33754ef"
+    },
+    {
+      "id": "fire_sha_red",
+      "slug": "fire_sha",
+      "name_cn": "火杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/fire_sha_red.png",
+        "webp_2x": "webp-2x/fire_sha_red.webp",
+        "webp_1x": "webp-1x/fire_sha_red.webp"
+      },
+      "bytes_png_2x": 93883,
+      "bytes_webp_2x": 40376,
+      "bytes_webp_1x": 17864,
+      "sha256": "7e31483420fb5c13748abf66b9d9e9c7a1b55075c6a7fc95bec57f5e3a4134d8"
+    },
+    {
+      "id": "fire_sha_blue",
+      "slug": "fire_sha",
+      "name_cn": "火杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/fire_sha_blue.png",
+        "webp_2x": "webp-2x/fire_sha_blue.webp",
+        "webp_1x": "webp-1x/fire_sha_blue.webp"
+      },
+      "bytes_png_2x": 97622,
+      "bytes_webp_2x": 40302,
+      "bytes_webp_1x": 17636,
+      "sha256": "f87b16b350ac1643937897136db5cace3dacdf7282fb0f733569e855ec0bbf43"
+    },
+    {
+      "id": "fire_sha_green",
+      "slug": "fire_sha",
+      "name_cn": "火杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/fire_sha_green.png",
+        "webp_2x": "webp-2x/fire_sha_green.webp",
+        "webp_1x": "webp-1x/fire_sha_green.webp"
+      },
+      "bytes_png_2x": 101855,
+      "bytes_webp_2x": 36060,
+      "bytes_webp_1x": 16192,
+      "sha256": "788889b5f1bb30ae79d7f8eceeb351200f8b13c1f9902f0174e73e25eca86989"
+    },
+    {
+      "id": "water_sha_yellow",
+      "slug": "water_sha",
+      "name_cn": "水杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/water_sha_yellow.png",
+        "webp_2x": "webp-2x/water_sha_yellow.webp",
+        "webp_1x": "webp-1x/water_sha_yellow.webp"
+      },
+      "bytes_png_2x": 92017,
+      "bytes_webp_2x": 34396,
+      "bytes_webp_1x": 14610,
+      "sha256": "4eb2516f1a6bb35ea9b97f34689230735ffc56748f47f4984b03c8a2a742bebb"
+    },
+    {
+      "id": "water_sha_red",
+      "slug": "water_sha",
+      "name_cn": "水杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/water_sha_red.png",
+        "webp_2x": "webp-2x/water_sha_red.webp",
+        "webp_1x": "webp-1x/water_sha_red.webp"
+      },
+      "bytes_png_2x": 95518,
+      "bytes_webp_2x": 40488,
+      "bytes_webp_1x": 17908,
+      "sha256": "0c95e8d33dd9daf12f8ef65a596b661f87d7f0fccc19c843f244b82ccf3b357b"
+    },
+    {
+      "id": "water_sha_blue",
+      "slug": "water_sha",
+      "name_cn": "水杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/water_sha_blue.png",
+        "webp_2x": "webp-2x/water_sha_blue.webp",
+        "webp_1x": "webp-1x/water_sha_blue.webp"
+      },
+      "bytes_png_2x": 99372,
+      "bytes_webp_2x": 40350,
+      "bytes_webp_1x": 17636,
+      "sha256": "60eee431165be14ddf1c1ecca9efa31c737d3260f95726ca52260f76b589cf98"
+    },
+    {
+      "id": "water_sha_green",
+      "slug": "water_sha",
+      "name_cn": "水杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/water_sha_green.png",
+        "webp_2x": "webp-2x/water_sha_green.webp",
+        "webp_1x": "webp-1x/water_sha_green.webp"
+      },
+      "bytes_png_2x": 103629,
+      "bytes_webp_2x": 36062,
+      "bytes_webp_1x": 16002,
+      "sha256": "95971ba7ef55298d7c548f599c0683ac57c91b7b34191ee80cc70238c10225d7"
+    },
+    {
+      "id": "jiu_sha_yellow",
+      "slug": "jiu_sha",
+      "name_cn": "酒杀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_sha_yellow.png",
+        "webp_2x": "webp-2x/jiu_sha_yellow.webp",
+        "webp_1x": "webp-1x/jiu_sha_yellow.webp"
+      },
+      "bytes_png_2x": 98228,
+      "bytes_webp_2x": 37970,
+      "bytes_webp_1x": 16522,
+      "sha256": "2b1fb3f213782a36cb04c7196de820e298751fbd3f0d841e599314f605536995"
+    },
+    {
+      "id": "jiu_sha_red",
+      "slug": "jiu_sha",
+      "name_cn": "酒杀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_sha_red.png",
+        "webp_2x": "webp-2x/jiu_sha_red.webp",
+        "webp_1x": "webp-1x/jiu_sha_red.webp"
+      },
+      "bytes_png_2x": 101881,
+      "bytes_webp_2x": 43434,
+      "bytes_webp_1x": 19894,
+      "sha256": "050f98db54a931dd556f30fffcb1928da83b1e4d1417beedcff6198351ffbc85"
+    },
+    {
+      "id": "jiu_sha_blue",
+      "slug": "jiu_sha",
+      "name_cn": "酒杀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_sha_blue.png",
+        "webp_2x": "webp-2x/jiu_sha_blue.webp",
+        "webp_1x": "webp-1x/jiu_sha_blue.webp"
+      },
+      "bytes_png_2x": 105882,
+      "bytes_webp_2x": 43952,
+      "bytes_webp_1x": 19798,
+      "sha256": "44a4a9a26b2e3725bcb723feda9f1824ab3e3a64b52bc95444d62c19cabc6cca"
+    },
+    {
+      "id": "jiu_sha_green",
+      "slug": "jiu_sha",
+      "name_cn": "酒杀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_sha_green.png",
+        "webp_2x": "webp-2x/jiu_sha_green.webp",
+        "webp_1x": "webp-1x/jiu_sha_green.webp"
+      },
+      "bytes_png_2x": 109695,
+      "bytes_webp_2x": 39014,
+      "bytes_webp_1x": 17952,
+      "sha256": "b141369e3287aceb65b2d3605a5dee10c37e88ca6ed9fa00438b17518442ef50"
+    },
+    {
+      "id": "jiu_yellow",
+      "slug": "jiu",
+      "name_cn": "酒",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_yellow.png",
+        "webp_2x": "webp-2x/jiu_yellow.webp",
+        "webp_1x": "webp-1x/jiu_yellow.webp"
+      },
+      "bytes_png_2x": 83626,
+      "bytes_webp_2x": 33676,
+      "bytes_webp_1x": 14344,
+      "sha256": "f1570d984d0af12efedbaaca5f054d4b9b67eafa76bd70283055f94f724ec3d5"
+    },
+    {
+      "id": "jiu_red",
+      "slug": "jiu",
+      "name_cn": "酒",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_red.png",
+        "webp_2x": "webp-2x/jiu_red.webp",
+        "webp_1x": "webp-1x/jiu_red.webp"
+      },
+      "bytes_png_2x": 87408,
+      "bytes_webp_2x": 39388,
+      "bytes_webp_1x": 18162,
+      "sha256": "75d84f37b5fd5914067ba634f258189fc9428c77abf3e79684cafdfaf2b385ac"
+    },
+    {
+      "id": "jiu_blue",
+      "slug": "jiu",
+      "name_cn": "酒",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_blue.png",
+        "webp_2x": "webp-2x/jiu_blue.webp",
+        "webp_1x": "webp-1x/jiu_blue.webp"
+      },
+      "bytes_png_2x": 90270,
+      "bytes_webp_2x": 39404,
+      "bytes_webp_1x": 17790,
+      "sha256": "3bfaebb97ed949f513748fcbcc95c1336c3a1afee473ff70b62509f892b81954"
+    },
+    {
+      "id": "jiu_green",
+      "slug": "jiu",
+      "name_cn": "酒",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jiu_green.png",
+        "webp_2x": "webp-2x/jiu_green.webp",
+        "webp_1x": "webp-1x/jiu_green.webp"
+      },
+      "bytes_png_2x": 93949,
+      "bytes_webp_2x": 35296,
+      "bytes_webp_1x": 16096,
+      "sha256": "c8372df5ef439448b06d20e931bfe3873616b412fced08b5c49ef579078eb619"
+    },
+    {
+      "id": "tie_suo_lian_huan_yellow",
+      "slug": "tie_suo_lian_huan",
+      "name_cn": "铁索连环",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tie_suo_lian_huan_yellow.png",
+        "webp_2x": "webp-2x/tie_suo_lian_huan_yellow.webp",
+        "webp_1x": "webp-1x/tie_suo_lian_huan_yellow.webp"
+      },
+      "bytes_png_2x": 131401,
+      "bytes_webp_2x": 49852,
+      "bytes_webp_1x": 20978,
+      "sha256": "ee0999b479941cb1e6c204041be6de28f173654f4acaf14647a93dd755aa6570"
+    },
+    {
+      "id": "tie_suo_lian_huan_red",
+      "slug": "tie_suo_lian_huan",
+      "name_cn": "铁索连环",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tie_suo_lian_huan_red.png",
+        "webp_2x": "webp-2x/tie_suo_lian_huan_red.webp",
+        "webp_1x": "webp-1x/tie_suo_lian_huan_red.webp"
+      },
+      "bytes_png_2x": 134836,
+      "bytes_webp_2x": 57080,
+      "bytes_webp_1x": 25412,
+      "sha256": "7719510344ec935efacd9aad564f8cbef2594acb150fc95ef8a164ca260de03b"
+    },
+    {
+      "id": "tie_suo_lian_huan_blue",
+      "slug": "tie_suo_lian_huan",
+      "name_cn": "铁索连环",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tie_suo_lian_huan_blue.png",
+        "webp_2x": "webp-2x/tie_suo_lian_huan_blue.webp",
+        "webp_1x": "webp-1x/tie_suo_lian_huan_blue.webp"
+      },
+      "bytes_png_2x": 141927,
+      "bytes_webp_2x": 56590,
+      "bytes_webp_1x": 25280,
+      "sha256": "ba507d2a8866f2afc703f1b1ddab2207978435844941263a7a28620eac7eddcb"
+    },
+    {
+      "id": "tie_suo_lian_huan_green",
+      "slug": "tie_suo_lian_huan",
+      "name_cn": "铁索连环",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tie_suo_lian_huan_green.png",
+        "webp_2x": "webp-2x/tie_suo_lian_huan_green.webp",
+        "webp_1x": "webp-1x/tie_suo_lian_huan_green.webp"
+      },
+      "bytes_png_2x": 147601,
+      "bytes_webp_2x": 49802,
+      "bytes_webp_1x": 22582,
+      "sha256": "920e24396d58ba88deb69c8afa4a2ca020fde6187a7b6decec4c37cd332b9201"
+    },
+    {
+      "id": "tao_yellow",
+      "slug": "tao",
+      "name_cn": "桃",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tao_yellow.png",
+        "webp_2x": "webp-2x/tao_yellow.webp",
+        "webp_1x": "webp-1x/tao_yellow.webp"
+      },
+      "bytes_png_2x": 82603,
+      "bytes_webp_2x": 33060,
+      "bytes_webp_1x": 14716,
+      "sha256": "4133167c779cc2a087fd77daeb936af05c3ef3ecfacebbb73882775d01c1c713"
+    },
+    {
+      "id": "tao_red",
+      "slug": "tao",
+      "name_cn": "桃",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tao_red.png",
+        "webp_2x": "webp-2x/tao_red.webp",
+        "webp_1x": "webp-1x/tao_red.webp"
+      },
+      "bytes_png_2x": 86206,
+      "bytes_webp_2x": 38464,
+      "bytes_webp_1x": 17820,
+      "sha256": "7a45c24b7ee4e769a67a42dab3623e419ef5b8a5ad64f518f8d69c072f9c84b6"
+    },
+    {
+      "id": "tao_blue",
+      "slug": "tao",
+      "name_cn": "桃",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tao_blue.png",
+        "webp_2x": "webp-2x/tao_blue.webp",
+        "webp_1x": "webp-1x/tao_blue.webp"
+      },
+      "bytes_png_2x": 88964,
+      "bytes_webp_2x": 38508,
+      "bytes_webp_1x": 17778,
+      "sha256": "0a552453836615c0aa94e827bce1fc31d84f5cc29c8170c094afa6eb609ebd46"
+    },
+    {
+      "id": "tao_green",
+      "slug": "tao",
+      "name_cn": "桃",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/tao_green.png",
+        "webp_2x": "webp-2x/tao_green.webp",
+        "webp_1x": "webp-1x/tao_green.webp"
+      },
+      "bytes_png_2x": 92407,
+      "bytes_webp_2x": 34594,
+      "bytes_webp_1x": 16032,
+      "sha256": "0b12d1a2cd3e97c6372c6dabd23b0e749226011717a5ae90de0819bbf8735c07"
+    },
+    {
+      "id": "jue_dou_yellow",
+      "slug": "jue_dou",
+      "name_cn": "决斗",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jue_dou_yellow.png",
+        "webp_2x": "webp-2x/jue_dou_yellow.webp",
+        "webp_1x": "webp-1x/jue_dou_yellow.webp"
+      },
+      "bytes_png_2x": 90919,
+      "bytes_webp_2x": 35358,
+      "bytes_webp_1x": 15764,
+      "sha256": "4d2b75e7f5353c660ef26ea7da2c2213b8e80f82c835bace09d5b6ea6431494c"
+    },
+    {
+      "id": "jue_dou_red",
+      "slug": "jue_dou",
+      "name_cn": "决斗",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jue_dou_red.png",
+        "webp_2x": "webp-2x/jue_dou_red.webp",
+        "webp_1x": "webp-1x/jue_dou_red.webp"
+      },
+      "bytes_png_2x": 94962,
+      "bytes_webp_2x": 42258,
+      "bytes_webp_1x": 19292,
+      "sha256": "f027ece9091c67c86ecc1b4fb0127fb8fdc6560bcc5ee54050b18132b15ca0a4"
+    },
+    {
+      "id": "jue_dou_blue",
+      "slug": "jue_dou",
+      "name_cn": "决斗",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jue_dou_blue.png",
+        "webp_2x": "webp-2x/jue_dou_blue.webp",
+        "webp_1x": "webp-1x/jue_dou_blue.webp"
+      },
+      "bytes_png_2x": 97915,
+      "bytes_webp_2x": 41996,
+      "bytes_webp_1x": 19584,
+      "sha256": "e6dee867f3d4f460b689eb8fd7cc29848c44004b4b67af3525640f1fae6162f3"
+    },
+    {
+      "id": "jue_dou_green",
+      "slug": "jue_dou",
+      "name_cn": "决斗",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/jue_dou_green.png",
+        "webp_2x": "webp-2x/jue_dou_green.webp",
+        "webp_1x": "webp-1x/jue_dou_green.webp"
+      },
+      "bytes_png_2x": 102176,
+      "bytes_webp_2x": 37870,
+      "bytes_webp_1x": 17812,
+      "sha256": "de2058901175a4e3fc1180219a1652d053de192f9cf55ee68bec189895e7d9f1"
+    },
+    {
+      "id": "dou_zhuan_xing_yi_yellow",
+      "slug": "dou_zhuan_xing_yi",
+      "name_cn": "斗转星移",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/dou_zhuan_xing_yi_yellow.png",
+        "webp_2x": "webp-2x/dou_zhuan_xing_yi_yellow.webp",
+        "webp_1x": "webp-1x/dou_zhuan_xing_yi_yellow.webp"
+      },
+      "bytes_png_2x": 119505,
+      "bytes_webp_2x": 45860,
+      "bytes_webp_1x": 19690,
+      "sha256": "4bafec2118d575ddab5bab6d8c81f867a18dc0b2ef3f30f85945823078d20326"
+    },
+    {
+      "id": "dou_zhuan_xing_yi_red",
+      "slug": "dou_zhuan_xing_yi",
+      "name_cn": "斗转星移",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/dou_zhuan_xing_yi_red.png",
+        "webp_2x": "webp-2x/dou_zhuan_xing_yi_red.webp",
+        "webp_1x": "webp-1x/dou_zhuan_xing_yi_red.webp"
+      },
+      "bytes_png_2x": 122286,
+      "bytes_webp_2x": 52594,
+      "bytes_webp_1x": 23284,
+      "sha256": "c358baf03f0f69bf130d9e10fed0e63b411002f38bd39daa3d907b3f06cca976"
+    },
+    {
+      "id": "dou_zhuan_xing_yi_blue",
+      "slug": "dou_zhuan_xing_yi",
+      "name_cn": "斗转星移",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/dou_zhuan_xing_yi_blue.png",
+        "webp_2x": "webp-2x/dou_zhuan_xing_yi_blue.webp",
+        "webp_1x": "webp-1x/dou_zhuan_xing_yi_blue.webp"
+      },
+      "bytes_png_2x": 128691,
+      "bytes_webp_2x": 51798,
+      "bytes_webp_1x": 23176,
+      "sha256": "8015f08c07ee370dfe0982a0bc767f63b3ef3a152f9dbec03e038af4f0063435"
+    },
+    {
+      "id": "dou_zhuan_xing_yi_green",
+      "slug": "dou_zhuan_xing_yi",
+      "name_cn": "斗转星移",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/dou_zhuan_xing_yi_green.png",
+        "webp_2x": "webp-2x/dou_zhuan_xing_yi_green.webp",
+        "webp_1x": "webp-1x/dou_zhuan_xing_yi_green.webp"
+      },
+      "bytes_png_2x": 133555,
+      "bytes_webp_2x": 47584,
+      "bytes_webp_1x": 21072,
+      "sha256": "1d253fc06bd7cd39e92126944c3a2a6de4607f354f2015714558b2675aeb47b6"
+    },
+    {
+      "id": "le_bu_si_shu_yellow",
+      "slug": "le_bu_si_shu",
+      "name_cn": "乐不思蜀",
+      "type": "monochrome",
+      "color": "yellow",
+      "color_cn": "黄",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/le_bu_si_shu_yellow.png",
+        "webp_2x": "webp-2x/le_bu_si_shu_yellow.webp",
+        "webp_1x": "webp-1x/le_bu_si_shu_yellow.webp"
+      },
+      "bytes_png_2x": 125141,
+      "bytes_webp_2x": 45784,
+      "bytes_webp_1x": 19326,
+      "sha256": "323720e1644c4fd9a1da338315b0d73b32bc6855d9c1efdc751b0a2f5d8705ca"
+    },
+    {
+      "id": "le_bu_si_shu_red",
+      "slug": "le_bu_si_shu",
+      "name_cn": "乐不思蜀",
+      "type": "monochrome",
+      "color": "red",
+      "color_cn": "红",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/le_bu_si_shu_red.png",
+        "webp_2x": "webp-2x/le_bu_si_shu_red.webp",
+        "webp_1x": "webp-1x/le_bu_si_shu_red.webp"
+      },
+      "bytes_png_2x": 128464,
+      "bytes_webp_2x": 52748,
+      "bytes_webp_1x": 23192,
+      "sha256": "99bf06697f218d60aecd7bf423f98c85e1868b4fc15f14f7136fcd62b553f2e6"
+    },
+    {
+      "id": "le_bu_si_shu_blue",
+      "slug": "le_bu_si_shu",
+      "name_cn": "乐不思蜀",
+      "type": "monochrome",
+      "color": "blue",
+      "color_cn": "蓝",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/le_bu_si_shu_blue.png",
+        "webp_2x": "webp-2x/le_bu_si_shu_blue.webp",
+        "webp_1x": "webp-1x/le_bu_si_shu_blue.webp"
+      },
+      "bytes_png_2x": 135045,
+      "bytes_webp_2x": 52144,
+      "bytes_webp_1x": 22968,
+      "sha256": "9e20266d316e9aa82a3dbff71610b203ee11bc65e08cfb8c87974cb15675be2b"
+    },
+    {
+      "id": "le_bu_si_shu_green",
+      "slug": "le_bu_si_shu",
+      "name_cn": "乐不思蜀",
+      "type": "monochrome",
+      "color": "green",
+      "color_cn": "绿",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/le_bu_si_shu_green.png",
+        "webp_2x": "webp-2x/le_bu_si_shu_green.webp",
+        "webp_1x": "webp-1x/le_bu_si_shu_green.webp"
+      },
+      "bytes_png_2x": 140591,
+      "bytes_webp_2x": 46524,
+      "bytes_webp_1x": 20990,
+      "sha256": "924313588b48eeb5df7f2541019a5df492acd5561bce6a973f93d0a80a19dc82"
+    },
+    {
+      "id": "weijisifu_wild",
+      "slug": "weijisifu",
+      "name_cn": "危机四伏",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/weijisifu_wild.png",
+        "webp_2x": "webp-2x/weijisifu_wild.webp",
+        "webp_1x": "webp-1x/weijisifu_wild.webp"
+      },
+      "bytes_png_2x": 143254,
+      "bytes_webp_2x": 39778,
+      "bytes_webp_1x": 18594,
+      "sha256": "ed5e47f3b49444d75a9220d46e5c43fb0a4de1afbcff92bacd7623b5b63aaf8d"
+    },
+    {
+      "id": "toulianghuanzhu_wild",
+      "slug": "toulianghuanzhu",
+      "name_cn": "偷梁换柱",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/toulianghuanzhu_wild.png",
+        "webp_2x": "webp-2x/toulianghuanzhu_wild.webp",
+        "webp_1x": "webp-1x/toulianghuanzhu_wild.webp"
+      },
+      "bytes_png_2x": 199196,
+      "bytes_webp_2x": 55682,
+      "bytes_webp_1x": 24376,
+      "sha256": "9d266280886b44535e6384b5666fd0a0d5350b13b8dfc48cff06ec8365c3bd39"
+    },
+    {
+      "id": "wuxiekeji_wild",
+      "slug": "wuxiekeji",
+      "name_cn": "无懈可击",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wuxiekeji_wild.png",
+        "webp_2x": "webp-2x/wuxiekeji_wild.webp",
+        "webp_1x": "webp-1x/wuxiekeji_wild.webp"
+      },
+      "bytes_png_2x": 171941,
+      "bytes_webp_2x": 47800,
+      "bytes_webp_1x": 21936,
+      "sha256": "4c9234563c9fad4d710efba847f7220d4108f4062a51e11cfcb697c76ca99cca"
+    },
+    {
+      "id": "shan_wild",
+      "slug": "shan",
+      "name_cn": "闪",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 4,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/shan_wild.png",
+        "webp_2x": "webp-2x/shan_wild.webp",
+        "webp_1x": "webp-1x/shan_wild.webp"
+      },
+      "bytes_png_2x": 114277,
+      "bytes_webp_2x": 31002,
+      "bytes_webp_1x": 15288,
+      "sha256": "26c7abac796350dc5a733bbf0f95278cec13c834d01ed6014411e620e0f206af"
+    },
+    {
+      "id": "wuzhongshengyou_wild",
+      "slug": "wuzhongshengyou",
+      "name_cn": "无中生有",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 4,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/wuzhongshengyou_wild.png",
+        "webp_2x": "webp-2x/wuzhongshengyou_wild.webp",
+        "webp_1x": "webp-1x/wuzhongshengyou_wild.webp"
+      },
+      "bytes_png_2x": 147915,
+      "bytes_webp_2x": 41254,
+      "bytes_webp_1x": 18518,
+      "sha256": "7430a6fb0bab09f0c7226a3e13c8f999dc68a716e3cd632441e514a3bd4420ed"
+    },
+    {
+      "id": "shandian_wild",
+      "slug": "shandian",
+      "name_cn": "闪电",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 2,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/shandian_wild.png",
+        "webp_2x": "webp-2x/shandian_wild.webp",
+        "webp_1x": "webp-1x/shandian_wild.webp"
+      },
+      "bytes_png_2x": 125390,
+      "bytes_webp_2x": 33740,
+      "bytes_webp_1x": 16276,
+      "sha256": "475510f0e53af3e62194d35e613e573b0c81266094e245032f17cbaf24de2678"
+    },
+    {
+      "id": "nanmanruqin_wild",
+      "slug": "nanmanruqin",
+      "name_cn": "南蛮入侵",
+      "type": "wild",
+      "color": "wild",
+      "color_cn": "多色",
+      "deck_count": 1,
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/nanmanruqin_wild.png",
+        "webp_2x": "webp-2x/nanmanruqin_wild.webp",
+        "webp_1x": "webp-1x/nanmanruqin_wild.webp"
+      },
+      "bytes_png_2x": 170130,
+      "bytes_webp_2x": 45954,
+      "bytes_webp_1x": 20894,
+      "sha256": "281125fd6fe852d61bfd4b1bd33dd774513de2d25b6590927f1f127615e680c1"
+    }
+  ],
+  "identities": [
+    {
+      "id": "identity_neijian",
+      "slug": "neijian",
+      "name_cn": "内奸",
+      "camp": "冷色方",
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/identity_neijian.png",
+        "webp_2x": "webp-2x/identity_neijian.webp",
+        "webp_1x": "webp-1x/identity_neijian.webp"
+      },
+      "bytes_png_2x": 186550,
+      "bytes_webp_2x": 59468,
+      "bytes_webp_1x": 24668,
+      "sha256": "248250ee1aeb69cea0fa33e1912691b2b909c0d29f65d1ac7df76a870412601a"
+    },
+    {
+      "id": "identity_zhugong",
+      "slug": "zhugong",
+      "name_cn": "主公",
+      "camp": "暖色方",
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/identity_zhugong.png",
+        "webp_2x": "webp-2x/identity_zhugong.webp",
+        "webp_1x": "webp-1x/identity_zhugong.webp"
+      },
+      "bytes_png_2x": 208708,
+      "bytes_webp_2x": 68860,
+      "bytes_webp_1x": 26172,
+      "sha256": "6adde2aac7063f99a6188bf0a83352e37888dc8d0c94f7ffc15ffd98380482e8"
+    },
+    {
+      "id": "identity_zhongchen",
+      "slug": "zhongchen",
+      "name_cn": "忠臣",
+      "camp": "暖色方",
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/identity_zhongchen.png",
+        "webp_2x": "webp-2x/identity_zhongchen.webp",
+        "webp_1x": "webp-1x/identity_zhongchen.webp"
+      },
+      "bytes_png_2x": 199348,
+      "bytes_webp_2x": 62656,
+      "bytes_webp_1x": 24900,
+      "sha256": "94bec5e40d0559060533e4319e032e86f72efb6e7c72693f8b9716f9f5e21bc6"
+    },
+    {
+      "id": "identity_fanzei",
+      "slug": "fanzei",
+      "name_cn": "反贼",
+      "camp": "冷色方",
+      "width": 750,
+      "height": 1050,
+      "paths": {
+        "png_2x": "png-2x/identity_fanzei.png",
+        "webp_2x": "webp-2x/identity_fanzei.webp",
+        "webp_1x": "webp-1x/identity_fanzei.webp"
+      },
+      "bytes_png_2x": 214728,
+      "bytes_webp_2x": 70678,
+      "bytes_webp_1x": 26936,
+      "sha256": "44f1d6125c5b6166f1e78bcf8ae46bfb28076d0482fb514f1255f8042b7ecb6f"
+    }
+  ],
+  "card_back": {
+    "id": "card_back",
+    "name_cn": "统一牌背",
+    "width": 750,
+    "height": 1050,
+    "paths": {
+      "png_2x": "png-2x/card_back.png",
+      "webp_2x": "webp-2x/card_back.webp",
+      "webp_1x": "webp-1x/card_back.webp"
+    },
+    "bytes_png_2x": 187468,
+    "bytes_webp_2x": 48172,
+    "bytes_webp_1x": 18912,
+    "sha256": "cc6e7633308d41221e47791f1288c3067e165c300fe3ff8543a28a830d73c094"
+  }
+}

@@ -1,0 +1,1656 @@
+{
+  "schema_version": "1.0.0",
+  "game": "U三国（2024 游卡桌游正版）",
+  "asset_type": "generals",
+  "canvas_2x": {
+    "width": 750,
+    "height": 1050,
+    "outer_r": 52,
+    "mode": "RGBA"
+  },
+  "canvas_1x": {
+    "width": 375,
+    "height": 525,
+    "mode": "RGBA"
+  },
+  "portrait_size": {
+    "width": 512,
+    "height": 512,
+    "mode": "RGB"
+  },
+  "art_size": {
+    "width": 896,
+    "height": 1200,
+    "mode": "RGB"
+  },
+  "counts": {
+    "total": 32,
+    "lords": 4,
+    "by_faction": {
+      "wei": 8,
+      "shu": 8,
+      "wu": 8,
+      "qun": 8
+    }
+  },
+  "total_bytes": {
+    "png_2x": 22228702,
+    "webp_2x": 3607904,
+    "webp_1x": 1307236,
+    "portrait_webp": 1560088,
+    "art_webp": 6483210
+  },
+  "generals": [
+    {
+      "id": "u_wei_001",
+      "slug": "caocao",
+      "serial": "U.WEI 001",
+      "page_num": 9,
+      "name_cn": "曹操",
+      "title_cn": "魏武帝",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": true,
+      "skills": [
+        {
+          "name": "奸雄",
+          "type": "normal",
+          "desc": "当你被锦囊牌影响后，你可以获得此锦囊牌。"
+        },
+        {
+          "name": "护驾",
+          "type": "normal",
+          "desc": "魏国势力可以替你出【闪】。"
+        }
+      ],
+      "art_source_file": "曹操.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.58,
+          0.28,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/caocao.png",
+        "webp_2x": "webp-2x/caocao.webp",
+        "webp_1x": "webp-1x/caocao.webp",
+        "portrait_webp": "portraits-webp/caocao.webp",
+        "art_webp": "art-webp/caocao.webp"
+      },
+      "bytes": {
+        "png_2x": 662385,
+        "webp_2x": 125260,
+        "webp_1x": 43882,
+        "portrait_webp": 54666,
+        "art_webp": 181758
+      },
+      "sha256": {
+        "png_2x": "40a792b4c8f81191683009bcc46ea908f9577e2c5700ca2f44b263ea80015a7b",
+        "art_webp": "6a02b6dd66348a6af5c1be4745a0935dd0cda9756b28a816c68ea4bbb62f1278"
+      }
+    },
+    {
+      "id": "u_wei_003",
+      "slug": "xiahoudun",
+      "serial": "U.WEI 003",
+      "page_num": 5,
+      "name_cn": "夏侯惇",
+      "title_cn": "独眼的罗刹",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "刚烈",
+          "type": "normal",
+          "desc": "当你摸牌数大于等于2时，导致你摸牌的角色摸一张牌。"
+        }
+      ],
+      "art_source_file": "夏侯惇.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.5,
+          0.34,
+          0.64
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/xiahoudun.png",
+        "webp_2x": "webp-2x/xiahoudun.webp",
+        "webp_1x": "webp-1x/xiahoudun.webp",
+        "portrait_webp": "portraits-webp/xiahoudun.webp",
+        "art_webp": "art-webp/xiahoudun.webp"
+      },
+      "bytes": {
+        "png_2x": 608240,
+        "webp_2x": 107952,
+        "webp_1x": 38760,
+        "portrait_webp": 58620,
+        "art_webp": 157942
+      },
+      "sha256": {
+        "png_2x": "58da8f5827f6437b84dcb53ddb066b69675587d28f636ef235492d7e16635fbf",
+        "art_webp": "5ad644924d9df419b5ac589d63e0cc7592a6e47cc39226af23ce7775508319b0"
+      }
+    },
+    {
+      "id": "u_wei_004",
+      "slug": "zhangliao",
+      "serial": "U.WEI 004",
+      "page_num": 25,
+      "name_cn": "张辽",
+      "title_cn": "前将军",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "突袭",
+          "type": "normal",
+          "desc": "当角色无双时，你可以察看其手牌。"
+        }
+      ],
+      "art_source_file": "张辽.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.46,
+          0.28,
+          0.6
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhangliao.png",
+        "webp_2x": "webp-2x/zhangliao.webp",
+        "webp_1x": "webp-1x/zhangliao.webp",
+        "portrait_webp": "portraits-webp/zhangliao.webp",
+        "art_webp": "art-webp/zhangliao.webp"
+      },
+      "bytes": {
+        "png_2x": 652302,
+        "webp_2x": 97466,
+        "webp_1x": 35458,
+        "portrait_webp": 40812,
+        "art_webp": 204050
+      },
+      "sha256": {
+        "png_2x": "3c62e0a5c9c47bee96907df0ffca577f1136a331e649c9f7c3d6fb813bc70126",
+        "art_webp": "de1a6fc7d6948d54aaf618274513effe7513c88cb8cd686f25385a2e32c06678"
+      }
+    },
+    {
+      "id": "u_wei_005",
+      "slug": "xuchu",
+      "serial": "U.WEI 005",
+      "page_num": 3,
+      "name_cn": "许褚",
+      "title_cn": "虎痴",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "裸衣",
+          "type": "normal",
+          "desc": "非“决战”状态时，你可以摸一张牌，然后将一张【酒】当作【酒杀】/【决斗】使用。"
+        }
+      ],
+      "art_source_file": "许褚.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/xuchu.png",
+        "webp_2x": "webp-2x/xuchu.webp",
+        "webp_1x": "webp-1x/xuchu.webp",
+        "portrait_webp": "portraits-webp/xuchu.webp",
+        "art_webp": "art-webp/xuchu.webp"
+      },
+      "bytes": {
+        "png_2x": 734698,
+        "webp_2x": 130818,
+        "webp_1x": 45940,
+        "portrait_webp": 55148,
+        "art_webp": 206206
+      },
+      "sha256": {
+        "png_2x": "a4c1c2500e17584d68a890ec5ed2dbdfd557842e174af12144b0b0b527799705",
+        "art_webp": "6c97da30db82c54e1b83da1b34ea596087f57dcf4f9015aad09e07b83fb3f797"
+      }
+    },
+    {
+      "id": "u_wei_006",
+      "slug": "guojia",
+      "serial": "U.WEI 006",
+      "page_num": 16,
+      "name_cn": "郭嘉",
+      "title_cn": "早终的先知",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "天妒",
+          "type": "normal",
+          "desc": "当你展示牌堆顶时，可以弃置一张同色牌。"
+        },
+        {
+          "name": "遗计",
+          "type": "limited",
+          "desc": "限定技，当你需要摸牌后，你可以至少保留其中的两张牌，然后将其余的牌平均分配给两名玩家。"
+        }
+      ],
+      "art_source_file": "郭嘉.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.55,
+          0.27,
+          0.6
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/guojia.png",
+        "webp_2x": "webp-2x/guojia.webp",
+        "webp_1x": "webp-1x/guojia.webp",
+        "portrait_webp": "portraits-webp/guojia.webp",
+        "art_webp": "art-webp/guojia.webp"
+      },
+      "bytes": {
+        "png_2x": 637369,
+        "webp_2x": 110016,
+        "webp_1x": 39590,
+        "portrait_webp": 42884,
+        "art_webp": 194736
+      },
+      "sha256": {
+        "png_2x": "60167aede67f46aada91ec3cc6cc20e8f6c7833933992e9be4607f5e1b6af708",
+        "art_webp": "5cebca2ddab298dafa704d93bdcf1303d1222900fc1c5fcd1986296b0ef68782"
+      }
+    },
+    {
+      "id": "u_wei_007",
+      "slug": "zhenji",
+      "serial": "U.WEI 007",
+      "page_num": 22,
+      "name_cn": "甄姬",
+      "title_cn": "薄幸的美人",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "F",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "倾国",
+          "type": "normal",
+          "desc": "你的【雷杀】可以当作【闪】。"
+        },
+        {
+          "name": "洛神",
+          "type": "normal",
+          "desc": "当你出牌时，你可以依次展示牌堆顶牌，直到第一张符合规则的牌，此牌视为你打出，然后将展示的牌置入你的手牌。"
+        }
+      ],
+      "art_source_file": "甄姬.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.54,
+          0.29,
+          0.64
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhenji.png",
+        "webp_2x": "webp-2x/zhenji.webp",
+        "webp_1x": "webp-1x/zhenji.webp",
+        "portrait_webp": "portraits-webp/zhenji.webp",
+        "art_webp": "art-webp/zhenji.webp"
+      },
+      "bytes": {
+        "png_2x": 686430,
+        "webp_2x": 118788,
+        "webp_1x": 42896,
+        "portrait_webp": 43370,
+        "art_webp": 235074
+      },
+      "sha256": {
+        "png_2x": "6433515f888cbb168b7d6656d174baf63bbfd12974baea3f750c17e91f2c4091",
+        "art_webp": "4bff0da3b95f4206ea1f118697aa966d8c77d099e7cd0fad443a2a813689fd7a"
+      }
+    },
+    {
+      "id": "u_wei_008",
+      "slug": "xiahouyuan",
+      "serial": "U.WEI 008",
+      "page_num": 17,
+      "name_cn": "夏侯渊",
+      "title_cn": "疾行的猎豹",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "神速",
+          "type": "normal",
+          "desc": "你可以在剩余两张牌时，宣告“无双”，若如此做，下一个你的回合，你可以打出一张牌后，再打出一张牌。"
+        }
+      ],
+      "art_source_file": "夏侯渊.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.47,
+          0.35,
+          0.6
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/xiahouyuan.png",
+        "webp_2x": "webp-2x/xiahouyuan.webp",
+        "webp_1x": "webp-1x/xiahouyuan.webp",
+        "portrait_webp": "portraits-webp/xiahouyuan.webp",
+        "art_webp": "art-webp/xiahouyuan.webp"
+      },
+      "bytes": {
+        "png_2x": 712818,
+        "webp_2x": 114382,
+        "webp_1x": 42090,
+        "portrait_webp": 48958,
+        "art_webp": 205652
+      },
+      "sha256": {
+        "png_2x": "a479e566377049a640602796bc01d364d62395efb01515cdd1c9f4062ad8fe6c",
+        "art_webp": "5d9826a534c231b0a68473bc1bcb553204aff347b0552386634e27510991f721"
+      }
+    },
+    {
+      "id": "u_wei_011",
+      "slug": "caoren",
+      "serial": "U.WEI 011",
+      "page_num": 32,
+      "name_cn": "曹仁",
+      "title_cn": "大将军",
+      "faction": "wei",
+      "faction_cn": "魏",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "据守",
+          "type": "limited",
+          "desc": "限定技，你可以跳过此回合（将武将翻面），然后下一个回合需响应两次（下家响应第一次的结果）。"
+        }
+      ],
+      "art_source_file": "曹仁webp.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.57,
+          0.29,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/caoren.png",
+        "webp_2x": "webp-2x/caoren.webp",
+        "webp_1x": "webp-1x/caoren.webp",
+        "portrait_webp": "portraits-webp/caoren.webp",
+        "art_webp": "art-webp/caoren.webp"
+      },
+      "bytes": {
+        "png_2x": 713218,
+        "webp_2x": 115642,
+        "webp_1x": 42166,
+        "portrait_webp": 47106,
+        "art_webp": 219172
+      },
+      "sha256": {
+        "png_2x": "fce274e22678aceeb3732ad02f7dbbed4e6041185c56eda2de73f69ec7422886",
+        "art_webp": "5d0d413f5356f58c185dc5f2585f7f78458eb745671189902b1a8b40b2f5406f"
+      }
+    },
+    {
+      "id": "u_shu_001",
+      "slug": "liubei",
+      "serial": "U.SHU 001",
+      "page_num": 26,
+      "name_cn": "刘备",
+      "title_cn": "乱世的枭雄",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": true,
+      "skills": [
+        {
+          "name": "仁德",
+          "type": "limited",
+          "desc": "限定技，若手牌数大于等于4，你可以随机将两张手牌给目标角色。"
+        },
+        {
+          "name": "激将",
+          "type": "normal",
+          "desc": "你可以让蜀势力武将为你出【杀】。"
+        }
+      ],
+      "art_source_file": "刘备.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.48,
+          0.29,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/liubei.png",
+        "webp_2x": "webp-2x/liubei.webp",
+        "webp_1x": "webp-1x/liubei.webp",
+        "portrait_webp": "portraits-webp/liubei.webp",
+        "art_webp": "art-webp/liubei.webp"
+      },
+      "bytes": {
+        "png_2x": 684067,
+        "webp_2x": 114586,
+        "webp_1x": 41534,
+        "portrait_webp": 45210,
+        "art_webp": 211564
+      },
+      "sha256": {
+        "png_2x": "5c7a1bfb7dc050f987a4dca9c315bd1274ff4ece59f9946caf749a4b094952a1",
+        "art_webp": "5c510bbe35cd36c36cf868cfd6d2b40ace21c1f1259a927968fc0d173e898cff"
+      }
+    },
+    {
+      "id": "u_shu_002",
+      "slug": "guanyu",
+      "serial": "U.SHU 002",
+      "page_num": 18,
+      "name_cn": "关羽",
+      "title_cn": "美髯公",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "武圣",
+          "type": "normal",
+          "desc": "你打出【酒】后，可以打出任意颜色的【杀】。"
+        }
+      ],
+      "art_source_file": "关羽.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/guanyu.png",
+        "webp_2x": "webp-2x/guanyu.webp",
+        "webp_1x": "webp-1x/guanyu.webp",
+        "portrait_webp": "portraits-webp/guanyu.webp",
+        "art_webp": "art-webp/guanyu.webp"
+      },
+      "bytes": {
+        "png_2x": 675638,
+        "webp_2x": 100212,
+        "webp_1x": 36710,
+        "portrait_webp": 44786,
+        "art_webp": 203014
+      },
+      "sha256": {
+        "png_2x": "3f51f525fe9f5a9e0e3cf3d6f8ce2170b8a848cbabf289937fe9849ad05be165",
+        "art_webp": "bb2dd0d8ecfef9f740a133bd0fdb31ebe63ddb983829584c01ba2f760d9d7436"
+      }
+    },
+    {
+      "id": "u_shu_003",
+      "slug": "zhangfei",
+      "serial": "U.SHU 003",
+      "page_num": 30,
+      "name_cn": "张飞",
+      "title_cn": "万夫不当",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "咆哮",
+          "type": "normal",
+          "desc": "当你出【杀】后，可额外出一张同属性【杀】。"
+        }
+      ],
+      "art_source_file": "张飞.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhangfei.png",
+        "webp_2x": "webp-2x/zhangfei.webp",
+        "webp_1x": "webp-1x/zhangfei.webp",
+        "portrait_webp": "portraits-webp/zhangfei.webp",
+        "art_webp": "art-webp/zhangfei.webp"
+      },
+      "bytes": {
+        "png_2x": 664737,
+        "webp_2x": 100874,
+        "webp_1x": 36484,
+        "portrait_webp": 50650,
+        "art_webp": 214278
+      },
+      "sha256": {
+        "png_2x": "208d423ee8d6eb27dc744e6ea3ef015220389ae1e716e37e61ad84c8a03de02c",
+        "art_webp": "e154bb580fda0f4b9e5c84ae65bf620969628ae478af00c919143996cd08a59a"
+      }
+    },
+    {
+      "id": "u_shu_004",
+      "slug": "zhugeliang",
+      "serial": "U.SHU 004",
+      "page_num": 23,
+      "name_cn": "诸葛亮",
+      "title_cn": "迟暮的丞相",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "观星",
+          "type": "limited",
+          "desc": "限定技，你可以查看牌堆顶5张牌，按任意顺序放回，然后展示牌堆顶牌，当做你的手牌打出。"
+        },
+        {
+          "name": "空城",
+          "type": "normal",
+          "desc": "当其他角色影响你的手牌时，你可以不受其影响。"
+        }
+      ],
+      "art_source_file": "诸葛亮.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.29,
+          0.64
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhugeliang.png",
+        "webp_2x": "webp-2x/zhugeliang.webp",
+        "webp_1x": "webp-1x/zhugeliang.webp",
+        "portrait_webp": "portraits-webp/zhugeliang.webp",
+        "art_webp": "art-webp/zhugeliang.webp"
+      },
+      "bytes": {
+        "png_2x": 711349,
+        "webp_2x": 120184,
+        "webp_1x": 43052,
+        "portrait_webp": 48732,
+        "art_webp": 211938
+      },
+      "sha256": {
+        "png_2x": "744b65633f21522ef4057fbee8e65207aa69b0f5e90f65b58899e2556bd2d321",
+        "art_webp": "2eeb789e0a4d3efc8db8b2f5d94c5c7fa4d0c50137c70a8644858c7c6ff43954"
+      }
+    },
+    {
+      "id": "u_shu_005",
+      "slug": "zhaoyun",
+      "serial": "U.SHU 005",
+      "page_num": 12,
+      "name_cn": "赵云",
+      "title_cn": "少年将军",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "龙胆",
+          "type": "normal",
+          "desc": "你可以将【酒杀】当【决斗】，【决斗】当【酒杀】。"
+        }
+      ],
+      "art_source_file": "赵云.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhaoyun.png",
+        "webp_2x": "webp-2x/zhaoyun.webp",
+        "webp_1x": "webp-1x/zhaoyun.webp",
+        "portrait_webp": "portraits-webp/zhaoyun.webp",
+        "art_webp": "art-webp/zhaoyun.webp"
+      },
+      "bytes": {
+        "png_2x": 702030,
+        "webp_2x": 104918,
+        "webp_1x": 38520,
+        "portrait_webp": 50096,
+        "art_webp": 204236
+      },
+      "sha256": {
+        "png_2x": "a135dce4fe94d03fc289a68d41cef0c5594d19f3dfef5045e2134bce81b41a1f",
+        "art_webp": "2a962cacdfa1b3108bc18444aa4053c4420166898a657832103986fec7da8a4c"
+      }
+    },
+    {
+      "id": "u_shu_007",
+      "slug": "huangyueying",
+      "serial": "U.SHU 007",
+      "page_num": 13,
+      "name_cn": "黄月英",
+      "title_cn": "归隐的杰女",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "F",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "集智",
+          "type": "normal",
+          "desc": "当你使用单色锦囊牌后，你可以指定基准牌的颜色。"
+        },
+        {
+          "name": "奇才",
+          "type": "normal",
+          "desc": "使用多色锦囊牌后，可以指定玩家出牌。"
+        }
+      ],
+      "art_source_file": "黄月英.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.55,
+          0.32,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/huangyueying.png",
+        "webp_2x": "webp-2x/huangyueying.webp",
+        "webp_1x": "webp-1x/huangyueying.webp",
+        "portrait_webp": "portraits-webp/huangyueying.webp",
+        "art_webp": "art-webp/huangyueying.webp"
+      },
+      "bytes": {
+        "png_2x": 695315,
+        "webp_2x": 110188,
+        "webp_1x": 40290,
+        "portrait_webp": 41310,
+        "art_webp": 195088
+      },
+      "sha256": {
+        "png_2x": "c1394f28d6d67d2f70c1a4002a456947b439a573b5508836a83b850a76749a02",
+        "art_webp": "3514d8a79db3f0f76518e38df74106d0bd36be2d460f2803fd416381a75674bb"
+      }
+    },
+    {
+      "id": "u_shu_009",
+      "slug": "weiyan",
+      "serial": "U.SHU 009",
+      "page_num": 27,
+      "name_cn": "魏延",
+      "title_cn": "嗜血的独狼",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "狂骨",
+          "type": "normal",
+          "desc": "当你的【酒杀】/【决斗】导致其他角色摸牌时，你可以弃一张牌。"
+        }
+      ],
+      "art_source_file": "魏延.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.48,
+          0.3,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/weiyan.png",
+        "webp_2x": "webp-2x/weiyan.webp",
+        "webp_1x": "webp-1x/weiyan.webp",
+        "portrait_webp": "portraits-webp/weiyan.webp",
+        "art_webp": "art-webp/weiyan.webp"
+      },
+      "bytes": {
+        "png_2x": 656582,
+        "webp_2x": 103234,
+        "webp_1x": 37664,
+        "portrait_webp": 45634,
+        "art_webp": 198600
+      },
+      "sha256": {
+        "png_2x": "63d13f702cca67fa4ed008f1707e1b092504c0aa509b4e8fc9eae2da115621ad",
+        "art_webp": "f92dbcb66c40a60b5736612b1cb56e61b58b234748f9da23373b7bc9c228cf5d"
+      }
+    },
+    {
+      "id": "u_shu_014",
+      "slug": "menghuo",
+      "serial": "U.SHU 014",
+      "page_num": 6,
+      "name_cn": "孟获",
+      "title_cn": "南蛮王",
+      "faction": "shu",
+      "faction_cn": "蜀",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "祸首",
+          "type": "locked",
+          "desc": "锁定技，【南蛮入侵】对你无效。结算后，从你开始出牌。"
+        },
+        {
+          "name": "再起",
+          "type": "limited",
+          "desc": "限定技，出牌前，你可以展示牌堆顶一张牌，然后弃置所有同色牌。"
+        }
+      ],
+      "art_source_file": "孟获.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.56,
+          0.36,
+          0.64
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/menghuo.png",
+        "webp_2x": "webp-2x/menghuo.webp",
+        "webp_1x": "webp-1x/menghuo.webp",
+        "portrait_webp": "portraits-webp/menghuo.webp",
+        "art_webp": "art-webp/menghuo.webp"
+      },
+      "bytes": {
+        "png_2x": 802818,
+        "webp_2x": 148250,
+        "webp_1x": 52516,
+        "portrait_webp": 74802,
+        "art_webp": 219376
+      },
+      "sha256": {
+        "png_2x": "7da90bc4620a8a6ef44a3d1e933763f225ed4606d246881f711be94dc6ccf4ba",
+        "art_webp": "2a07979c4071cc6748b416342cd86a07b72ed7494b512b3e8301db67353facd5"
+      }
+    },
+    {
+      "id": "u_wu_001",
+      "slug": "sunquan",
+      "serial": "U.WU 001",
+      "page_num": 21,
+      "name_cn": "孙权",
+      "title_cn": "年轻的贤君",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": true,
+      "skills": [
+        {
+          "name": "制衡",
+          "type": "limited",
+          "desc": "限定技，弃任意数量的牌，然后摸等量的牌。"
+        },
+        {
+          "name": "救援",
+          "type": "normal",
+          "desc": "当吴势力角色使用【桃】时，可以令你弃一张牌。"
+        }
+      ],
+      "art_source_file": "孙权.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/sunquan.png",
+        "webp_2x": "webp-2x/sunquan.webp",
+        "webp_1x": "webp-1x/sunquan.webp",
+        "portrait_webp": "portraits-webp/sunquan.webp",
+        "art_webp": "art-webp/sunquan.webp"
+      },
+      "bytes": {
+        "png_2x": 717902,
+        "webp_2x": 110432,
+        "webp_1x": 41132,
+        "portrait_webp": 48842,
+        "art_webp": 204468
+      },
+      "sha256": {
+        "png_2x": "20b25fd771ab4222606e6f699f9aa4c216d87fde4ebae4e0269a01d352298ffe",
+        "art_webp": "c6bb576805676345123450856e615cb9befcd3ebc3c9ba188a446e3c3649174c"
+      }
+    },
+    {
+      "id": "u_wu_002",
+      "slug": "ganning",
+      "serial": "U.WU 002",
+      "page_num": 24,
+      "name_cn": "甘宁",
+      "title_cn": "锦帆游侠",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "奇袭",
+          "type": "normal",
+          "desc": "当你打出一张多色牌时，你可以弃置目标非“无双”角色一张牌。"
+        }
+      ],
+      "art_source_file": "甘宁.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.56,
+          0.31,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/ganning.png",
+        "webp_2x": "webp-2x/ganning.webp",
+        "webp_1x": "webp-1x/ganning.webp",
+        "portrait_webp": "portraits-webp/ganning.webp",
+        "art_webp": "art-webp/ganning.webp"
+      },
+      "bytes": {
+        "png_2x": 749922,
+        "webp_2x": 114176,
+        "webp_1x": 42088,
+        "portrait_webp": 42470,
+        "art_webp": 238250
+      },
+      "sha256": {
+        "png_2x": "90e8bf616da8068115bd01d77d583401290d6557ff2e4df9221b9c08348916fe",
+        "art_webp": "0b92e5fc599165c63067ef3ee359bbd78a5b64b1ab3abae5b87312cddb76979e"
+      }
+    },
+    {
+      "id": "u_wu_003",
+      "slug": "lvmeng",
+      "serial": "U.WU 003",
+      "page_num": 29,
+      "name_cn": "吕蒙",
+      "title_cn": "白衣渡江",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "博图",
+          "type": "normal",
+          "desc": "当你的手牌只有颜色及属性各不相同的【杀】时可以宣告“无双”，下回合若你可以出牌，则你赢得游戏。"
+        }
+      ],
+      "art_source_file": "吕蒙.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/lvmeng.png",
+        "webp_2x": "webp-2x/lvmeng.webp",
+        "webp_1x": "webp-1x/lvmeng.webp",
+        "portrait_webp": "portraits-webp/lvmeng.webp",
+        "art_webp": "art-webp/lvmeng.webp"
+      },
+      "bytes": {
+        "png_2x": 623527,
+        "webp_2x": 94870,
+        "webp_1x": 35562,
+        "portrait_webp": 36172,
+        "art_webp": 188136
+      },
+      "sha256": {
+        "png_2x": "f071ee1ddcc71a04bab2b5faf5bc102b37239ed071074d135a5e65b473eaa387",
+        "art_webp": "6a55c97539e58f214eaa3e334a5c6973acb4eee3905fa575264af850399f1eec"
+      }
+    },
+    {
+      "id": "u_wu_004",
+      "slug": "huanggai",
+      "serial": "U.WU 004",
+      "page_num": 31,
+      "name_cn": "黄盖",
+      "title_cn": "轻身为国",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "苦肉",
+          "type": "limited",
+          "desc": "限定技，你摸5张牌，然后弃3张牌。"
+        }
+      ],
+      "art_source_file": "黄盖.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.46,
+          0.29,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/huanggai.png",
+        "webp_2x": "webp-2x/huanggai.webp",
+        "webp_1x": "webp-1x/huanggai.webp",
+        "portrait_webp": "portraits-webp/huanggai.webp",
+        "art_webp": "art-webp/huanggai.webp"
+      },
+      "bytes": {
+        "png_2x": 639240,
+        "webp_2x": 95232,
+        "webp_1x": 36460,
+        "portrait_webp": 34620,
+        "art_webp": 209138
+      },
+      "sha256": {
+        "png_2x": "966dbb306a40757d450946ffd0f5dee553019c7322b27c58178d628cfb70228e",
+        "art_webp": "5fac33aa2937a033dbfcc7c8a83e64fd7eaf84d845d6bf1a2e2d14a38408f1c5"
+      }
+    },
+    {
+      "id": "u_wu_005",
+      "slug": "zhouyu",
+      "serial": "U.WU 005",
+      "page_num": 20,
+      "name_cn": "周瑜",
+      "title_cn": "大都督",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "英姿",
+          "type": "normal",
+          "desc": "你的起始手牌为6张。"
+        },
+        {
+          "name": "反间",
+          "type": "limited",
+          "desc": "限定技，选择目标角色，令其选择一个颜色成为基准色，然后展示牌堆顶牌，如果颜色与基准色不同则其摸3张牌。"
+        }
+      ],
+      "art_source_file": "周瑜.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.5,
+          0.33,
+          0.58
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhouyu.png",
+        "webp_2x": "webp-2x/zhouyu.webp",
+        "webp_1x": "webp-1x/zhouyu.webp",
+        "portrait_webp": "portraits-webp/zhouyu.webp",
+        "art_webp": "art-webp/zhouyu.webp"
+      },
+      "bytes": {
+        "png_2x": 702678,
+        "webp_2x": 112796,
+        "webp_1x": 41344,
+        "portrait_webp": 49016,
+        "art_webp": 201842
+      },
+      "sha256": {
+        "png_2x": "da3845d86adafa7c899ef12ea617de84b3ed6cbce203e1c257564bf7de6659f5",
+        "art_webp": "9342cafd6e23e8ce78985016a30ab97cf054f8850c5f005109d18a5246ea3823"
+      }
+    },
+    {
+      "id": "u_wu_006",
+      "slug": "daqiao",
+      "serial": "U.WU 006",
+      "page_num": 19,
+      "name_cn": "大乔",
+      "title_cn": "矜持之花",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "F",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "国色",
+          "type": "normal",
+          "desc": "你的【乐不思蜀】为多色。"
+        },
+        {
+          "name": "流离",
+          "type": "limited",
+          "desc": "限定技，在你出牌前你可以摸两张牌，然后选择目标角色出牌。"
+        }
+      ],
+      "art_source_file": "大乔.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/daqiao.png",
+        "webp_2x": "webp-2x/daqiao.webp",
+        "webp_1x": "webp-1x/daqiao.webp",
+        "portrait_webp": "portraits-webp/daqiao.webp",
+        "art_webp": "art-webp/daqiao.webp"
+      },
+      "bytes": {
+        "png_2x": 734835,
+        "webp_2x": 115648,
+        "webp_1x": 42652,
+        "portrait_webp": 47596,
+        "art_webp": 215520
+      },
+      "sha256": {
+        "png_2x": "4d6ef5e0a40018dd35076e2ec9c889ba7eb4ab54aef2c936988e75a985d54663",
+        "art_webp": "52954c387e00791fd2db35987e48faa9ac8dda8f63e82142356e77bd78b80bd5"
+      }
+    },
+    {
+      "id": "u_wu_007",
+      "slug": "luxun",
+      "serial": "U.WU 007",
+      "page_num": 14,
+      "name_cn": "陆逊",
+      "title_cn": "儒生雄才",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "连营",
+          "type": "normal",
+          "desc": "你可以在摸牌后出牌。"
+        },
+        {
+          "name": "谦逊",
+          "type": "normal",
+          "desc": "你不受【乐不思蜀】影响。"
+        }
+      ],
+      "art_source_file": "陆逊.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/luxun.png",
+        "webp_2x": "webp-2x/luxun.webp",
+        "webp_1x": "webp-1x/luxun.webp",
+        "portrait_webp": "portraits-webp/luxun.webp",
+        "art_webp": "art-webp/luxun.webp"
+      },
+      "bytes": {
+        "png_2x": 740743,
+        "webp_2x": 109878,
+        "webp_1x": 40664,
+        "portrait_webp": 45408,
+        "art_webp": 209946
+      },
+      "sha256": {
+        "png_2x": "f619a3dc4bc5c75d5097773d035a37bb3319841b969414a3dc52096c8b921c33",
+        "art_webp": "456e946b6c4b05964af4681f578cfb16771017d6793559fb6725f5f19b4c7e6f"
+      }
+    },
+    {
+      "id": "u_wu_013",
+      "slug": "zhoutai",
+      "serial": "U.WU 013",
+      "page_num": 11,
+      "name_cn": "周泰",
+      "title_cn": "历战之躯",
+      "faction": "wu",
+      "faction_cn": "吴",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "不屈",
+          "type": "normal",
+          "desc": "当你因【酒杀】摸牌时，你可以将【酒杀】作为标记放在武将上，当标记有四张颜色不同的【酒杀】时，你赢得游戏。"
+        }
+      ],
+      "art_source_file": "周泰.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/zhoutai.png",
+        "webp_2x": "webp-2x/zhoutai.webp",
+        "webp_1x": "webp-1x/zhoutai.webp",
+        "portrait_webp": "portraits-webp/zhoutai.webp",
+        "art_webp": "art-webp/zhoutai.webp"
+      },
+      "bytes": {
+        "png_2x": 689264,
+        "webp_2x": 114820,
+        "webp_1x": 41632,
+        "portrait_webp": 42496,
+        "art_webp": 205552
+      },
+      "sha256": {
+        "png_2x": "4de9c4f8acd3e43fa7b28f0e106877b01d8618b9ac1d1edf57db848186594f1e",
+        "art_webp": "3b65382c4f93e28545593b9e7eb5f389419dff3d21aa036928ecbac057163faa"
+      }
+    },
+    {
+      "id": "u_qun_001",
+      "slug": "huatuo",
+      "serial": "U.QUN 001",
+      "page_num": 1,
+      "name_cn": "华佗",
+      "title_cn": "神医",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "青囊",
+          "type": "limited",
+          "desc": "限定技，目标角色出牌前，视同你为其打出一张与基准牌颜色相同的【桃】。"
+        },
+        {
+          "name": "急救",
+          "type": "normal",
+          "desc": "弃一张多色牌，将目标角色手牌随机弃至7张。"
+        }
+      ],
+      "art_source_file": "华佗.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/huatuo.png",
+        "webp_2x": "webp-2x/huatuo.webp",
+        "webp_1x": "webp-1x/huatuo.webp",
+        "portrait_webp": "portraits-webp/huatuo.webp",
+        "art_webp": "art-webp/huatuo.webp"
+      },
+      "bytes": {
+        "png_2x": 706895,
+        "webp_2x": 118726,
+        "webp_1x": 42992,
+        "portrait_webp": 58354,
+        "art_webp": 184076
+      },
+      "sha256": {
+        "png_2x": "5daf393d26c4d650b067abf42f3454e570f1feaa7bfe47f43268b6767d34ae15",
+        "art_webp": "aefd350df4b0538d6da3bb5a4a4ed333651202d527bfcfe8d762c5ce381a7d9b"
+      }
+    },
+    {
+      "id": "u_qun_002",
+      "slug": "lvbu",
+      "serial": "U.QUN 002",
+      "page_num": 7,
+      "name_cn": "吕布",
+      "title_cn": "武的化身",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "无双",
+          "type": "locked",
+          "desc": "锁定技，你出牌后，基准牌只保留颜色。"
+        }
+      ],
+      "art_source_file": "吕布.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.46,
+          0.31,
+          0.58
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/lvbu.png",
+        "webp_2x": "webp-2x/lvbu.webp",
+        "webp_1x": "webp-1x/lvbu.webp",
+        "portrait_webp": "portraits-webp/lvbu.webp",
+        "art_webp": "art-webp/lvbu.webp"
+      },
+      "bytes": {
+        "png_2x": 772192,
+        "webp_2x": 123062,
+        "webp_1x": 42752,
+        "portrait_webp": 62476,
+        "art_webp": 208332
+      },
+      "sha256": {
+        "png_2x": "724e63a344b6fc22370bfcb9f292cb96b740d59db1124a121198ace4947c7162",
+        "art_webp": "f5dfc056098e408eb57ff10006351b2d32d29f2019fb5fc1240f88edfbefbb77"
+      }
+    },
+    {
+      "id": "u_qun_003",
+      "slug": "diaochan",
+      "serial": "U.QUN 003",
+      "page_num": 8,
+      "name_cn": "貂蝉",
+      "title_cn": "绝世的舞姬",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "F",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "离间",
+          "type": "limited",
+          "desc": "限定技，你可以指定两名男性角色。他们将手牌洗混，然后你指定其中一名玩家开始依次获得这些牌。"
+        },
+        {
+          "name": "闭月",
+          "type": "normal",
+          "desc": "结束阶段，你可以看牌堆顶一张牌，然后获得或置入弃牌堆。"
+        }
+      ],
+      "art_source_file": "貂蝉.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.57,
+          0.32,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/diaochan.png",
+        "webp_2x": "webp-2x/diaochan.webp",
+        "webp_1x": "webp-1x/diaochan.webp",
+        "portrait_webp": "portraits-webp/diaochan.webp",
+        "art_webp": "art-webp/diaochan.webp"
+      },
+      "bytes": {
+        "png_2x": 727166,
+        "webp_2x": 121206,
+        "webp_1x": 42944,
+        "portrait_webp": 50624,
+        "art_webp": 177834
+      },
+      "sha256": {
+        "png_2x": "a566d40690ce95d5fbf944a79114f5e3086e4af7714e72c3a369b70c35c9d540",
+        "art_webp": "26f49e4ddef75a3f81f1ce1aa567f91ede2cfd680ba863d8fe4f8770ab364b42"
+      }
+    },
+    {
+      "id": "u_qun_004",
+      "slug": "yuanshao",
+      "serial": "U.QUN 004",
+      "page_num": 15,
+      "name_cn": "袁绍",
+      "title_cn": "高贵的名门",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": true,
+      "skills": [
+        {
+          "name": "乱击",
+          "type": "limited",
+          "desc": "限定技，每名其他角色摸一张牌，然后目标其他角色弃一张牌。"
+        },
+        {
+          "name": "血裔",
+          "type": "normal",
+          "desc": "你的手牌至多为7+X（X为其他群势力角色数量的两倍）。"
+        }
+      ],
+      "art_source_file": "袁绍.webp",
+      "art_transform": {
+        "scale": 1.04,
+        "offset_x": 12.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.45,
+          0.26,
+          0.58
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/yuanshao.png",
+        "webp_2x": "webp-2x/yuanshao.webp",
+        "webp_1x": "webp-1x/yuanshao.webp",
+        "portrait_webp": "portraits-webp/yuanshao.webp",
+        "art_webp": "art-webp/yuanshao.webp"
+      },
+      "bytes": {
+        "png_2x": 682038,
+        "webp_2x": 107632,
+        "webp_1x": 40942,
+        "portrait_webp": 34410,
+        "art_webp": 189826
+      },
+      "sha256": {
+        "png_2x": "5c931f82f80730fb05c2cc0b4f242590c4ea721956bada51111f139f929ade4f",
+        "art_webp": "404126ae46ff4079c4923e0ee315d5988a0f4b2cea648fa2b69748750e3a5105"
+      }
+    },
+    {
+      "id": "u_qun_005",
+      "slug": "yanliangwenchou",
+      "serial": "U.QUN 005",
+      "page_num": 28,
+      "name_cn": "颜良文丑",
+      "title_cn": "虎狼兄弟",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "双雄",
+          "type": "normal",
+          "desc": "你可以展示牌堆顶牌，若颜色与基准牌不一致，则摸一张牌；若颜色一致，则本回合此颜色【杀】均视为【决斗】/【酒杀】，且本回合可打出任意数量的【决斗】，然后失去此技能。然后你的下家开始出牌。"
+        }
+      ],
+      "art_source_file": "颜良文丑.webp",
+      "art_transform": {
+        "scale": 1.05,
+        "offset_x": 14.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.5,
+          0.33,
+          0.72
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/yanliangwenchou.png",
+        "webp_2x": "webp-2x/yanliangwenchou.webp",
+        "webp_1x": "webp-1x/yanliangwenchou.webp",
+        "portrait_webp": "portraits-webp/yanliangwenchou.webp",
+        "art_webp": "art-webp/yanliangwenchou.webp"
+      },
+      "bytes": {
+        "png_2x": 728528,
+        "webp_2x": 124292,
+        "webp_1x": 44158,
+        "portrait_webp": 57070,
+        "art_webp": 217490
+      },
+      "sha256": {
+        "png_2x": "0509450197e6b263330d5b84023e799bea476339413241c3d2ebbb0555c61437",
+        "art_webp": "63a1f1386caa215ba6978b3f2a4ca3f750b9e798e1fad66736cbd82b92b62c91"
+      }
+    },
+    {
+      "id": "u_qun_007",
+      "slug": "jiaxu",
+      "serial": "U.QUN 007",
+      "page_num": 4,
+      "name_cn": "贾诩",
+      "title_cn": "冷酷的毒士",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "帷幕",
+          "type": "normal",
+          "desc": "单色锦囊牌对你无效。"
+        }
+      ],
+      "art_source_file": "贾诩.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/jiaxu.png",
+        "webp_2x": "webp-2x/jiaxu.webp",
+        "webp_1x": "webp-1x/jiaxu.webp",
+        "portrait_webp": "portraits-webp/jiaxu.webp",
+        "art_webp": "art-webp/jiaxu.webp"
+      },
+      "bytes": {
+        "png_2x": 636089,
+        "webp_2x": 97890,
+        "webp_1x": 33596,
+        "portrait_webp": 56188,
+        "art_webp": 174134
+      },
+      "sha256": {
+        "png_2x": "873293a8c5dce044dc1491b31c48c458fcc49b9becc6bb138ef91cc52003722d",
+        "art_webp": "db3f8c37974bfcc296eb12b52e66d209b01ccf63b7821e2ebc1049ae48346d59"
+      }
+    },
+    {
+      "id": "u_qun_008",
+      "slug": "pangde",
+      "serial": "U.QUN 008",
+      "page_num": 2,
+      "name_cn": "庞德",
+      "title_cn": "人马一体",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "猛进",
+          "type": "normal",
+          "desc": "当角色因你的【酒杀】摸牌时，需要额外再摸一张牌。"
+        }
+      ],
+      "art_source_file": "庞统.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.52,
+          0.31,
+          0.66
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/pangde.png",
+        "webp_2x": "webp-2x/pangde.webp",
+        "webp_1x": "webp-1x/pangde.webp",
+        "portrait_webp": "portraits-webp/pangde.webp",
+        "art_webp": "art-webp/pangde.webp"
+      },
+      "bytes": {
+        "png_2x": 669549,
+        "webp_2x": 119072,
+        "webp_1x": 41434,
+        "portrait_webp": 57310,
+        "art_webp": 196260
+      },
+      "sha256": {
+        "png_2x": "825c5d370c6ac535a43e0ef3771a3be750e624c5df363d8f16aacb8f0edf28be",
+        "art_webp": "17e3288b4e355981165ea218418007244786c90050c5cd18d360d5ac0995207c"
+      }
+    },
+    {
+      "id": "u_qun_029",
+      "slug": "gaoshun",
+      "serial": "U.QUN 029",
+      "page_num": 10,
+      "name_cn": "高顺",
+      "title_cn": "攻无不克",
+      "faction": "qun",
+      "faction_cn": "群",
+      "gender": "M",
+      "is_lord": false,
+      "skills": [
+        {
+          "name": "陷阵",
+          "type": "normal",
+          "desc": "你可以使用与基准牌颜色相同的两张【杀】响应【酒杀】。"
+        },
+        {
+          "name": "禁酒",
+          "type": "normal",
+          "desc": "你的【酒】、【酒杀】均视为【杀】。"
+        }
+      ],
+      "art_source_file": "高顺.webp",
+      "art_transform": {
+        "scale": 1.0,
+        "offset_x": 0.0,
+        "offset_y": 0.0,
+        "avatar": [
+          0.48,
+          0.31,
+          0.62
+        ]
+      },
+      "paths": {
+        "png_2x": "png-2x/gaoshun.png",
+        "webp_2x": "webp-2x/gaoshun.webp",
+        "webp_1x": "webp-1x/gaoshun.webp",
+        "portrait_webp": "portraits-webp/gaoshun.webp",
+        "art_webp": "art-webp/gaoshun.webp"
+      },
+      "bytes": {
+        "png_2x": 708138,
+        "webp_2x": 105402,
+        "webp_1x": 39332,
+        "portrait_webp": 44252,
+        "art_webp": 199722
+      },
+      "sha256": {
+        "png_2x": "9db683f0523ab7f2c3f0c20bdddbcc6f2b802a9ca3ff6dcce97017633cfc680a",
+        "art_webp": "844d361cdd032a0fb37a4151d9f681fae105106a6c9a4bc9b0e95563c6c365e9"
+      }
+    }
+  ]
+}

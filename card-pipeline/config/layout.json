@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "aspectRatio": "63:88 (标准桌游卡比例)",
+    "unit": "px (2x 高清母版分辨率)",
+    "version": "1.2 (还原原版饱满圆润圆心比例 1.143 + 46°倾角 + 原版云水浪卷内纹)"
+  },
+  "canvas": {
+    "width": 750,
+    "height": 1050,
+    "outerRadius": 52
+  },
+  "frame": {
+    "outerMargin": 26,
+    "bodyRadius": 36,
+    "goldOuterInset": 38,
+    "goldOuterRadius": 28,
+    "goldOuterWidth": 3.8,
+    "goldInnerInset": 47,
+    "goldInnerRadius": 22,
+    "goldInnerWidth": 1.6
+  },
+  "oval": {
+    "cx": 375,
+    "cy": 525,
+    "rx": 292,
+    "ry": 334,
+    "rotateDeg": 46,
+    "rimWidth": 5,
+    "innerStrokeWidth": 2.4,
+    "swirlScale": 0.905
+  },
+  "badge": {
+    "boxSize": 132,
+    "offsetX": 58,
+    "offsetY": 58,
+    "symmetric180": true
+  },
+  "typography": {
+    "defaultFont": "STXINWEI.TTF",
+    "fallbackFonts": ["STHUPO.TTF", "STXINGKA.TTF", "NotoSerifSC-VF.ttf"],
+    "layouts": {
+      "char1": {
+        "desc": "单字居中（桃 / 酒 / 闪）",
+        "fontSize": 344,
+        "outlineWidth": 15,
+        "centerX": 375,
+        "centerY": 525
+      },
+      "char2": {
+        "desc": "双字竖排（风杀 / 火杀 / 酒杀 / 决斗 / 闪电等）",
+        "fontSize": 258,
+        "outlineWidth": 13,
+        "centerX": 375,
+        "topY": 388,
+        "bottomY": 660
+      },
+      "char4": {
+        "desc": "四字2x2田字格（危机四伏 / 无中生有 / 乐不思蜀等）",
+        "fontSize": 204,
+        "outlineWidth": 11,
+        "leftX": 264,
+        "rightX": 486,
+        "topY": 420,
+        "bottomY": 628
+      }
+    }
+  }
+}

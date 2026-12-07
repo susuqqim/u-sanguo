@@ -1,0 +1,346 @@
+{
+  "meta": {
+    "name": "《U三国》32 名武将牌权威清单",
+    "version": "1.0.0",
+    "source_dir": "d:\\kk\\u三国\\card-pipeline\\assets\\raw_generals",
+    "canvas": { "width": 750, "height": 1050, "outer_r": 52 },
+    "total_generals": 32,
+    "per_faction": 8,
+    "factions": {
+      "wei": {
+        "name_cn": "魏",
+        "frame_top": "#4A9CF6",
+        "frame_bottom": "#2566C7",
+        "inner_stroke": "#B9DCFF",
+        "seal_outer": "#2C6DD0",
+        "seal_inner": "#63AEFF",
+        "plaque_border": "#488DE8",
+        "pill_top": "#4F9AF5",
+        "pill_bottom": "#2B6EC9",
+        "text_accent": "#1E5BB8"
+      },
+      "shu": {
+        "name_cn": "蜀",
+        "frame_top": "#F56E42",
+        "frame_bottom": "#D93B1E",
+        "inner_stroke": "#FFD0BC",
+        "seal_outer": "#CC381B",
+        "seal_inner": "#F88652",
+        "plaque_border": "#E55A32",
+        "pill_top": "#F26D41",
+        "pill_bottom": "#C9391D",
+        "text_accent": "#C43318"
+      },
+      "wu": {
+        "name_cn": "吴",
+        "frame_top": "#93CF32",
+        "frame_bottom": "#4FA224",
+        "inner_stroke": "#E2F7B0",
+        "seal_outer": "#4D9A22",
+        "seal_inner": "#AEE047",
+        "plaque_border": "#73B82A",
+        "pill_top": "#87C730",
+        "pill_bottom": "#4E9822",
+        "text_accent": "#3C8018"
+      },
+      "qun": {
+        "name_cn": "群",
+        "frame_top": "#959A9E",
+        "frame_bottom": "#5D6268",
+        "inner_stroke": "#DCE0E3",
+        "seal_outer": "#595E64",
+        "seal_inner": "#A8ADB2",
+        "plaque_border": "#7A8086",
+        "pill_top": "#8E9399",
+        "pill_bottom": "#5C6168",
+        "text_accent": "#4D5259"
+      }
+    },
+    "lord_gold": {
+      "inner_stroke": "#FCE27C",
+      "seal_ring": "#F0B928",
+      "seal_outer": "#C9890E",
+      "seal_inner": "#F8D55C",
+      "plaque_border": "#E3A71E",
+      "name_color": "#B87A0B",
+      "title_color": "#9E6A12",
+      "pill_top": "#F5CB46",
+      "pill_bottom": "#CA8B12",
+      "pill_text": "#FFFFFF",
+      "tassel": "#E6A81E"
+    }
+  },
+  "generals": [
+    {
+      "page_num": 1, "id": "u_qun_001", "slug": "huatuo", "serial": "U.QUN 001",
+      "name_cn": "华佗", "title_cn": "神医", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "青囊", "type": "limited", "desc": "限定技，目标角色出牌前，视同你为其打出一张与基准牌颜色相同的【桃】。" },
+        { "name": "急救", "type": "normal", "desc": "弃一张多色牌，将目标角色手牌随机弃至7张。" }
+      ]
+    },
+    {
+      "page_num": 2, "id": "u_qun_008", "slug": "pangde", "serial": "U.QUN 008",
+      "name_cn": "庞德", "title_cn": "人马一体", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "猛进", "type": "normal", "desc": "当角色因你的【酒杀】摸牌时，需要额外再摸一张牌。" }
+      ]
+    },
+    {
+      "page_num": 3, "id": "u_wei_005", "slug": "xuchu", "serial": "U.WEI 005",
+      "name_cn": "许褚", "title_cn": "虎痴", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "裸衣", "type": "normal", "desc": "非“决战”状态时，你可以摸一张牌，然后将一张【酒】当作【酒杀】/【决斗】使用。" }
+      ]
+    },
+    {
+      "page_num": 4, "id": "u_qun_007", "slug": "jiaxu", "serial": "U.QUN 007",
+      "name_cn": "贾诩", "title_cn": "冷酷的毒士", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "帷幕", "type": "normal", "desc": "单色锦囊牌对你无效。" }
+      ]
+    },
+    {
+      "page_num": 5, "id": "u_wei_003", "slug": "xiahoudun", "serial": "U.WEI 003",
+      "name_cn": "夏侯惇", "title_cn": "独眼的罗刹", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "刚烈", "type": "normal", "desc": "当你摸牌数大于等于2时，导致你摸牌的角色摸一张牌。" }
+      ]
+    },
+    {
+      "page_num": 6, "id": "u_shu_014", "slug": "menghuo", "serial": "U.SHU 014",
+      "name_cn": "孟获", "title_cn": "南蛮王", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "祸首", "type": "locked", "desc": "锁定技，【南蛮入侵】对你无效。结算后，从你开始出牌。" },
+        { "name": "再起", "type": "limited", "desc": "限定技，出牌前，你可以展示牌堆顶一张牌，然后弃置所有同色牌。" }
+      ]
+    },
+    {
+      "page_num": 7, "id": "u_qun_002", "slug": "lvbu", "serial": "U.QUN 002",
+      "name_cn": "吕布", "title_cn": "武的化身", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "无双", "type": "locked", "desc": "锁定技，你出牌后，基准牌只保留颜色。" }
+      ]
+    },
+    {
+      "page_num": 8, "id": "u_qun_003", "slug": "diaochan", "serial": "U.QUN 003",
+      "name_cn": "貂蝉", "title_cn": "绝世的舞姬", "faction": "qun", "gender": "F",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "离间", "type": "limited", "desc": "限定技，你可以指定两名男性角色。他们将手牌洗混，然后你指定其中一名玩家开始依次获得这些牌。" },
+        { "name": "闭月", "type": "normal", "desc": "结束阶段，你可以看牌堆顶一张牌，然后获得或置入弃牌堆。" }
+      ]
+    },
+    {
+      "page_num": 9, "id": "u_wei_001", "slug": "caocao", "serial": "U.WEI 001",
+      "name_cn": "曹操", "title_cn": "魏武帝", "faction": "wei", "gender": "M",
+      "is_lord": true, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "奸雄", "type": "normal", "desc": "当你被锦囊牌影响后，你可以获得此锦囊牌。" },
+        { "name": "护驾", "type": "normal", "desc": "魏国势力可以替你出【闪】。" }
+      ]
+    },
+    {
+      "page_num": 10, "id": "u_qun_029", "slug": "gaoshun", "serial": "U.QUN 029",
+      "name_cn": "高顺", "title_cn": "攻无不克", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "陷阵", "type": "normal", "desc": "你可以使用与基准牌颜色相同的两张【杀】响应【酒杀】。" },
+        { "name": "禁酒", "type": "normal", "desc": "你的【酒】、【酒杀】均视为【杀】。" }
+      ]
+    },
+    {
+      "page_num": 11, "id": "u_wu_013", "slug": "zhoutai", "serial": "U.WU 013",
+      "name_cn": "周泰", "title_cn": "历战之躯", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "不屈", "type": "normal", "desc": "当你因【酒杀】摸牌时，你可以将【酒杀】作为标记放在武将上，当标记有四张颜色不同的【酒杀】时，你赢得游戏。" }
+      ]
+    },
+    {
+      "page_num": 12, "id": "u_shu_005", "slug": "zhaoyun", "serial": "U.SHU 005",
+      "name_cn": "赵云", "title_cn": "少年将军", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "龙胆", "type": "normal", "desc": "你可以将【酒杀】当【决斗】，【决斗】当【酒杀】。" }
+      ]
+    },
+    {
+      "page_num": 13, "id": "u_shu_007", "slug": "huangyueying", "serial": "U.SHU 007",
+      "name_cn": "黄月英", "title_cn": "归隐的杰女", "faction": "shu", "gender": "F",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "集智", "type": "normal", "desc": "当你使用单色锦囊牌后，你可以指定基准牌的颜色。" },
+        { "name": "奇才", "type": "normal", "desc": "使用多色锦囊牌后，可以指定玩家出牌。" }
+      ]
+    },
+    {
+      "page_num": 14, "id": "u_wu_007", "slug": "luxun", "serial": "U.WU 007",
+      "name_cn": "陆逊", "title_cn": "儒生雄才", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "连营", "type": "normal", "desc": "你可以在摸牌后出牌。" },
+        { "name": "谦逊", "type": "normal", "desc": "你不受【乐不思蜀】影响。" }
+      ]
+    },
+    {
+      "page_num": 15, "id": "u_qun_004", "slug": "yuanshao", "serial": "U.QUN 004",
+      "name_cn": "袁绍", "title_cn": "高贵的名门", "faction": "qun", "gender": "M",
+      "is_lord": true, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "乱击", "type": "limited", "desc": "限定技，每名其他角色摸一张牌，然后目标其他角色弃一张牌。" },
+        { "name": "血裔", "type": "normal", "desc": "你的手牌至多为7+X（X为其他群势力角色数量的两倍）。" }
+      ]
+    },
+    {
+      "page_num": 16, "id": "u_wei_006", "slug": "guojia", "serial": "U.WEI 006",
+      "name_cn": "郭嘉", "title_cn": "早终的先知", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "天妒", "type": "normal", "desc": "当你展示牌堆顶时，可以弃置一张同色牌。" },
+        { "name": "遗计", "type": "limited", "desc": "限定技，当你需要摸牌后，你可以至少保留其中的两张牌，然后将其余的牌平均分配给两名玩家。" }
+      ]
+    },
+    {
+      "page_num": 17, "id": "u_wei_008", "slug": "xiahouyuan", "serial": "U.WEI 008",
+      "name_cn": "夏侯渊", "title_cn": "疾行的猎豹", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "神速", "type": "normal", "desc": "你可以在剩余两张牌时，宣告“无双”，若如此做，下一个你的回合，你可以打出一张牌后，再打出一张牌。" }
+      ]
+    },
+    {
+      "page_num": 18, "id": "u_shu_002", "slug": "guanyu", "serial": "U.SHU 002",
+      "name_cn": "关羽", "title_cn": "美髯公", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "武圣", "type": "normal", "desc": "你打出【酒】后，可以打出任意颜色的【杀】。" }
+      ]
+    },
+    {
+      "page_num": 19, "id": "u_wu_006", "slug": "daqiao", "serial": "U.WU 006",
+      "name_cn": "大乔", "title_cn": "矜持之花", "faction": "wu", "gender": "F",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "国色", "type": "normal", "desc": "你的【乐不思蜀】为多色。" },
+        { "name": "流离", "type": "limited", "desc": "限定技，在你出牌前你可以摸两张牌，然后选择目标角色出牌。" }
+      ]
+    },
+    {
+      "page_num": 20, "id": "u_wu_005", "slug": "zhouyu", "serial": "U.WU 005",
+      "name_cn": "周瑜", "title_cn": "大都督", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "英姿", "type": "normal", "desc": "你的起始手牌为6张。" },
+        { "name": "反间", "type": "limited", "desc": "限定技，选择目标角色，令其选择一个颜色成为基准色，然后展示牌堆顶牌，如果颜色与基准色不同则其摸3张牌。" }
+      ]
+    },
+    {
+      "page_num": 21, "id": "u_wu_001", "slug": "sunquan", "serial": "U.WU 001",
+      "name_cn": "孙权", "title_cn": "年轻的贤君", "faction": "wu", "gender": "M",
+      "is_lord": true, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "制衡", "type": "limited", "desc": "限定技，弃任意数量的牌，然后摸等量的牌。" },
+        { "name": "救援", "type": "normal", "desc": "当吴势力角色使用【桃】时，可以令你弃一张牌。" }
+      ]
+    },
+    {
+      "page_num": 22, "id": "u_wei_007", "slug": "zhenji", "serial": "U.WEI 007",
+      "name_cn": "甄姬", "title_cn": "薄幸的美人", "faction": "wei", "gender": "F",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "倾国", "type": "normal", "desc": "你的【雷杀】可以当作【闪】。" },
+        { "name": "洛神", "type": "normal", "desc": "当你出牌时，你可以依次展示牌堆顶牌，直到第一张符合规则的牌，此牌视为你打出，然后将展示的牌置入你的手牌。" }
+      ]
+    },
+    {
+      "page_num": 23, "id": "u_shu_004", "slug": "zhugeliang", "serial": "U.SHU 004",
+      "name_cn": "诸葛亮", "title_cn": "迟暮的丞相", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "观星", "type": "limited", "desc": "限定技，你可以查看牌堆顶5张牌，按任意顺序放回，然后展示牌堆顶牌，当做你的手牌打出。" },
+        { "name": "空城", "type": "normal", "desc": "当其他角色影响你的手牌时，你可以不受其影响。" }
+      ]
+    },
+    {
+      "page_num": 24, "id": "u_wu_002", "slug": "ganning", "serial": "U.WU 002",
+      "name_cn": "甘宁", "title_cn": "锦帆游侠", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "奇袭", "type": "normal", "desc": "当你打出一张多色牌时，你可以弃置目标非“无双”角色一张牌。" }
+      ]
+    },
+    {
+      "page_num": 25, "id": "u_wei_004", "slug": "zhangliao", "serial": "U.WEI 004",
+      "name_cn": "张辽", "title_cn": "前将军", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "突袭", "type": "normal", "desc": "当角色无双时，你可以察看其手牌。" }
+      ]
+    },
+    {
+      "page_num": 26, "id": "u_shu_001", "slug": "liubei", "serial": "U.SHU 001",
+      "name_cn": "刘备", "title_cn": "乱世的枭雄", "faction": "shu", "gender": "M",
+      "is_lord": true, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "仁德", "type": "limited", "desc": "限定技，若手牌数大于等于4，你可以随机将两张手牌给目标角色。" },
+        { "name": "激将", "type": "normal", "desc": "你可以让蜀势力武将为你出【杀】。" }
+      ]
+    },
+    {
+      "page_num": 27, "id": "u_shu_009", "slug": "weiyan", "serial": "U.SHU 009",
+      "name_cn": "魏延", "title_cn": "嗜血的独狼", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "狂骨", "type": "normal", "desc": "当你的【酒杀】/【决斗】导致其他角色摸牌时，你可以弃一张牌。" }
+      ]
+    },
+    {
+      "page_num": 28, "id": "u_qun_005", "slug": "yanliangwenchou", "serial": "U.QUN 005",
+      "name_cn": "颜良文丑", "title_cn": "虎狼兄弟", "faction": "qun", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "双雄", "type": "normal", "desc": "你可以展示牌堆顶牌，若颜色与基准牌不一致，则摸一张牌；若颜色一致，则本回合此颜色【杀】均视为【决斗】/【酒杀】，且本回合可打出任意数量的【决斗】，然后失去此技能。然后你的下家开始出牌。" }
+      ]
+    },
+    {
+      "page_num": 29, "id": "u_wu_003", "slug": "lvmeng", "serial": "U.WU 003",
+      "name_cn": "吕蒙", "title_cn": "白衣渡江", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "博图", "type": "normal", "desc": "当你的手牌只有颜色及属性各不相同的【杀】时可以宣告“无双”，下回合若你可以出牌，则你赢得游戏。" }
+      ]
+    },
+    {
+      "page_num": 30, "id": "u_shu_003", "slug": "zhangfei", "serial": "U.SHU 003",
+      "name_cn": "张飞", "title_cn": "万夫不当", "faction": "shu", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "咆哮", "type": "normal", "desc": "当你出【杀】后，可额外出一张同属性【杀】。" }
+      ]
+    },
+    {
+      "page_num": 31, "id": "u_wu_004", "slug": "huanggai", "serial": "U.WU 004",
+      "name_cn": "黄盖", "title_cn": "轻身为国", "faction": "wu", "gender": "M",
+      "is_lord": false, "is_landscape_src": false, "is_dark_scan": false,
+      "skills": [
+        { "name": "苦肉", "type": "limited", "desc": "限定技，你摸5张牌，然后弃3张牌。" }
+      ]
+    },
+    {
+      "page_num": 32, "id": "u_wei_011", "slug": "caoren", "serial": "U.WEI 011",
+      "name_cn": "曹仁", "title_cn": "大将军", "faction": "wei", "gender": "M",
+      "is_lord": false, "is_landscape_src": true, "is_dark_scan": true,
+      "skills": [
+        { "name": "据守", "type": "limited", "desc": "限定技，你可以跳过此回合（将武将翻面），然后下一个回合需响应两次（下家响应第一次的结果）。" }
+      ]
+    }
+  ]
+}

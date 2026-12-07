@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "description": "《U三国》32 武将 AI 重绘立绘同步映射与单卡构图/头像微调配置",
+    "version": "1.1.0",
+    "source_dir": "D:\\kk\\u三国\\图",
+    "normalized_dir": "assets/ai_generals",
+    "expected_size": [896, 1200]
+  },
+  "filename_aliases": {
+    "pangde": "庞统.webp",
+    "caoren": "曹仁webp.webp"
+  },
+  "defaults": {
+    "scale": 1.0,
+    "offset_x": 0.0,
+    "offset_y": 0.0,
+    "avatar": [0.52, 0.31, 0.66]
+  },
+  "overrides": {
+    "caocao":          { "avatar": [0.58, 0.28, 0.62] },
+    "xiahoudun":       { "avatar": [0.50, 0.34, 0.64] },
+    "zhangliao":       { "avatar": [0.46, 0.28, 0.60] },
+    "guojia":          { "avatar": [0.55, 0.27, 0.60] },
+    "zhenji":          { "avatar": [0.54, 0.29, 0.64] },
+    "xiahouyuan":      { "avatar": [0.47, 0.35, 0.60] },
+    "caoren":          { "avatar": [0.57, 0.29, 0.62] },
+    "liubei":          { "avatar": [0.48, 0.29, 0.62] },
+    "zhugeliang":      { "avatar": [0.52, 0.29, 0.64] },
+    "huangyueying":    { "avatar": [0.55, 0.32, 0.62] },
+    "weiyan":          { "avatar": [0.48, 0.30, 0.62] },
+    "menghuo":         { "avatar": [0.56, 0.36, 0.64] },
+    "ganning":         { "avatar": [0.56, 0.31, 0.62] },
+    "huanggai":        { "avatar": [0.46, 0.29, 0.62] },
+    "zhouyu":          { "avatar": [0.50, 0.33, 0.58] },
+    "lvbu":            { "avatar": [0.46, 0.31, 0.58] },
+    "diaochan":        { "avatar": [0.57, 0.32, 0.62] },
+    "yuanshao":        { "scale": 1.04, "offset_x": 12.0, "avatar": [0.45, 0.26, 0.58] },
+    "yanliangwenchou": { "scale": 1.05, "offset_x": 14.0, "avatar": [0.50, 0.33, 0.72] },
+    "gaoshun":         { "avatar": [0.48, 0.31, 0.62] }
+  }
+}

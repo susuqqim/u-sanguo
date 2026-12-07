@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "name": "U三国·原版复刻明快五色色板",
+    "version": "1.0.0",
+    "note": "忠实还原实体牌极简明快UNO配色（无金框、无云纹、纯白饱满圆心），黄底与黑底直接对照卡牌.pdf实拍校准"
+  },
+  "frame": {
+    "outerBorder": "#FFFFFF",
+    "outerStroke": "#D5DAE2",
+    "ovalFill": "#FFFFFF",
+    "badgeFill": "#FFFFFF"
+  },
+  "colors": {
+    "yellow": {
+      "label": "明黄（原版对标）",
+      "bg": "#FDE008",
+      "swirlLight": "#FFF185",
+      "swirlFold": "#F4D42E",
+      "badgeStroke": "#E3B800",
+      "textTop": "#FF9E00",
+      "textBottom": "#EB8100",
+      "textOutline": "#FFFFFF"
+    },
+    "red": {
+      "label": "明红",
+      "bg": "#E52525",
+      "swirlLight": "#F8A5A5",
+      "swirlFold": "#EB7A7A",
+      "badgeStroke": "#B81616",
+      "textTop": "#E02222",
+      "textBottom": "#BA1212",
+      "textOutline": "#FFFFFF"
+    },
+    "blue": {
+      "label": "明蓝",
+      "bg": "#1B7BE6",
+      "swirlLight": "#9ECBFB",
+      "swirlFold": "#72B2F5",
+      "badgeStroke": "#1258AE",
+      "textTop": "#1E78E0",
+      "textBottom": "#1156B0",
+      "textOutline": "#FFFFFF"
+    },
+    "green": {
+      "label": "明绿",
+      "bg": "#1FA84F",
+      "swirlLight": "#9BE5B4",
+      "swirlFold": "#6CD291",
+      "badgeStroke": "#137A36",
+      "textTop": "#1FA24D",
+      "textBottom": "#137B37",
+      "textOutline": "#FFFFFF"
+    },
+    "wild": {
+      "label": "纯黑（多色）",
+      "bg": "#121318",
+      "swirlLight": "#C7C8D6",
+      "swirlFold": "#999CB2",
+      "badgeStroke": "#121318",
+      "textOutline": "#FFFFFF",
+      "wildSolidFill": "#FFFFFF",
+      "wildSolidOutline": "#14151A",
+      "gradient4": {
+        "topLeft": [250, 58, 28],
+        "topRight": [255, 168, 10],
+        "bottomLeft": [32, 136, 252],
+        "bottomRight": [112, 198, 24]
+      }
+    }
+  }
+}

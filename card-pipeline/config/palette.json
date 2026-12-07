@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "name": "U三国·国风精绘手牌五色色板",
+    "version": "1.0.0",
+    "note": "所有颜色均针对宣纸米白椭圆与小尺寸手牌辨识度调校，改色值重跑脚本即可全量更新"
+  },
+  "frame": {
+    "outerBorder": "#F7F4EC",
+    "outerStroke": "#DDD6C7",
+    "goldOuter": "#E5C17B",
+    "goldInner": "#C69542",
+    "ovalFill": "#FBF6EA",
+    "ovalRimOuter": "#E7C57E",
+    "ovalRimInner": "#FFFDF7",
+    "badgeFill": "#FDF9EE",
+    "badgeShadow": "rgba(30, 15, 5, 0.28)"
+  },
+  "colors": {
+    "red": {
+      "label": "朱红",
+      "bgTop": "#CC2525",
+      "bgMid": "#B81D1D",
+      "bgBottom": "#961414",
+      "cloudFill": "#7A0D0D",
+      "cloudOpacity": 0.34,
+      "swirlMain": "#D45B38",
+      "swirlSoft": "#E8A27A",
+      "badgeStroke": "#7E1414",
+      "textTop": "#9E1212",
+      "textMid": "#D9381E",
+      "textBottom": "#A81616",
+      "textOutline": "#FFF9EC",
+      "textShadow": "rgba(92, 16, 8, 0.30)"
+    },
+    "yellow": {
+      "label": "藤黄",
+      "bgTop": "#E8AB1A",
+      "bgMid": "#D99412",
+      "bgBottom": "#BA740A",
+      "cloudFill": "#8C5205",
+      "cloudOpacity": 0.28,
+      "swirlMain": "#D98A1A",
+      "swirlSoft": "#F0C96E",
+      "badgeStroke": "#874E04",
+      "textTop": "#9A4B04",
+      "textMid": "#D47208",
+      "textBottom": "#8C3F03",
+      "textOutline": "#FFFDF5",
+      "textShadow": "rgba(105, 52, 4, 0.28)"
+    },
+    "blue": {
+      "label": "靛蓝",
+      "bgTop": "#2468B2",
+      "bgMid": "#1B5598",
+      "bgBottom": "#133E73",
+      "cloudFill": "#0B274D",
+      "cloudOpacity": 0.34,
+      "swirlMain": "#3878BA",
+      "swirlSoft": "#8BBCE6",
+      "badgeStroke": "#0E3563",
+      "textTop": "#123C73",
+      "textMid": "#226AB8",
+      "textBottom": "#103566",
+      "textOutline": "#F7FBFF",
+      "textShadow": "rgba(12, 36, 72, 0.30)"
+    },
+    "green": {
+      "label": "竹青",
+      "bgTop": "#218C59",
+      "bgMid": "#197549",
+      "bgBottom": "#115836",
+      "cloudFill": "#093B23",
+      "cloudOpacity": 0.34,
+      "swirlMain": "#369463",
+      "swirlSoft": "#8FD1AE",
+      "badgeStroke": "#0C472A",
+      "textTop": "#0E5231",
+      "textMid": "#1E8A55",
+      "textBottom": "#0C4A2C",
+      "textOutline": "#F5FFF9",
+      "textShadow": "rgba(10, 56, 34, 0.30)"
+    },
+    "wild": {
+      "label": "玄墨（多色）",
+      "bgTop": "#252833",
+      "bgMid": "#191B23",
+      "bgBottom": "#101218",
+      "cloudFill": "#4A5068",
+      "cloudOpacity": 0.30,
+      "swirlMain": "#7E859E",
+      "swirlSoft": "#BDC2D4",
+      "badgeStroke": "#2A2E3D",
+      "textOutline": "#FFFDF8",
+      "textShadow": "rgba(15, 18, 28, 0.32)",
+      "wildSolidFill": "#FFFFFF",
+      "wildSolidOutline": "#181B24",
+      "gradient4": {
+        "topLeft": [226, 52, 42],
+        "topRight": [238, 152, 18],
+        "bottomLeft": [34, 114, 218],
+        "bottomRight": [34, 162, 82]
+      }
+    }
+  }
+}
